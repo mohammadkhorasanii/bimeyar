@@ -10,7 +10,7 @@ export const navigation = [
   { href: "/", label: "صفحه اصلی" },
   { href: "/services", label: "خدمات مشاوره" },
   { href: "/about", label: "درباره مشاور" },
-  { href: "/articles", label: "مقالات و مقررات" },
+  { href: "/articles", label: "مقررارت و بخشنامه های حوزه ی بیمه ای" },
   { href: "/faq", label: "پرسش‌های متداول" },
   { href: "/contact", label: "تماس با ما" },
 ];
