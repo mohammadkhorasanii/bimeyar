@@ -3,9 +3,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { navigation } from "@/lib/site-config";
 import { NavLink } from "./nav-link";
+import { useActiveNavItem } from "./use-active-nav-item";
 
 export function MobileNav() {
   const [isOpen, setIsOpen] = useState(false);
+  const activeId = useActiveNavItem();
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -55,11 +57,13 @@ export function MobileNav() {
       >
         <ul className="divide-y divide-line">
           {navigation.map((item) => (
-            <li key={item.href}>
+            <li key={item.sectionId}>
               <NavLink
-                {...item}
+                sectionId={item.sectionId}
+                label={item.label}
+                isActive={item.sectionId === activeId}
                 onNavigate={() => setIsOpen(false)}
-                className="block py-3 font-medium text-ink aria-[current=page]:font-bold aria-[current=page]:text-navy-700"
+                className="block py-3 font-medium text-ink aria-[current]:font-bold aria-[current]:text-navy-700"
               />
             </li>
           ))}

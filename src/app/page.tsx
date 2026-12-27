@@ -22,6 +22,7 @@ export default function HomePage() {
       </Section>
 
       <Section
+        id="about"
         tone="tinted"
         title="درباره مشاور"
         action={
@@ -36,6 +37,7 @@ export default function HomePage() {
       </Section>
 
       <Section
+        id="services"
         title="در چه موضوعاتی می‌توانید مشاوره بگیرید؟"
         action={
           <ButtonLink href="/services" variant="outline">
@@ -51,6 +53,7 @@ export default function HomePage() {
       </Section>
 
       <Section
+        id="articles"
         title="مقالات و مقررات بیمه‌ای"
         description="مطالب آموزشی با ذکر منبع قانونی و تاریخ آخرین به‌روزرسانی."
         action={
@@ -63,6 +66,7 @@ export default function HomePage() {
       </Section>
 
       <Section
+        id="faq"
         tone="tinted"
         title="پرسش‌های متداول"
         action={
@@ -74,7 +78,7 @@ export default function HomePage() {
         <FaqList limit={4} />
       </Section>
 
-      <Section title="تماس با ما">
+      <Section id="contact" title="تماس با ما">
         <div className="max-w-2xl">
           <ContactDetails />
         </div>

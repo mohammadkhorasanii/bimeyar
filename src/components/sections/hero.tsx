@@ -24,7 +24,7 @@ const steps = [
 
 export function Hero() {
   return (
-    <section className="on-dark bg-navy-950 text-white">
+    <section id="home" className="on-dark bg-navy-950 text-white">
       <Container className="grid items-center gap-12 py-16 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:py-24">
         <div>
           <h1 className="text-3xl leading-[1.6] font-extrabold sm:text-5xl sm:leading-[1.5]">

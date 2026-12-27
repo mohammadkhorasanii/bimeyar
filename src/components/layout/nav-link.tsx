@@ -1,28 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 
 export function NavLink({
-  href,
+  sectionId,
   label,
+  isActive,
   className,
   onNavigate,
 }: {
-  href: string;
+  sectionId: string;
   label: string;
+  isActive: boolean;
   className: string;
   onNavigate?: () => void;
 }) {
-  const pathname = usePathname();
-  const isActive =
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+  function handleNavigate() {
+    // Next.js does not scroll again when the URL already has this hash.
+    if (
+      window.location.pathname === "/" &&
+      window.location.hash === `#${sectionId}`
+    ) {
+      document.getElementById(sectionId)?.scrollIntoView();
+    }
+    onNavigate?.();
+  }
 
   return (
     <Link
-      href={href}
-      onNavigate={onNavigate}
-      aria-current={isActive ? "page" : undefined}
+      href={`/#${sectionId}`}
+      onNavigate={handleNavigate}
+      aria-current={isActive ? "location" : undefined}
       className={className}
     >
       {label}
