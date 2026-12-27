@@ -5,18 +5,15 @@ export function NavLink({
   label,
   isActive,
   className,
-  onNavigate,
 }: {
   sectionId: string;
   label: string;
   isActive: boolean;
   className: string;
-  onNavigate?: () => void;
 }) {
   return (
     <HashLink
       href={`/#${sectionId}`}
-      onNavigate={onNavigate}
       aria-current={isActive ? "location" : undefined}
       className={className}
     >

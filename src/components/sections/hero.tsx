@@ -1,7 +1,7 @@
 import { ButtonLink } from "@/components/ui/button-link";
 import { Container } from "@/components/ui/container";
 import { formatNumber } from "@/lib/format";
-import { consultationCta, siteConfig } from "@/lib/site-config";
+import { siteConfig } from "@/lib/site-config";
 
 const steps = [
   {
@@ -35,11 +35,11 @@ export function Hero() {
             میان بگذارید؛ آنلاین، تلفنی یا حضوری.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <ButtonLink href={consultationCta.href} variant="inverse">
-              {consultationCta.label}
+            <ButtonLink href="/#methods" variant="inverse">
+              دریافت مشاوره
             </ButtonLink>
             <ButtonLink href="/#services" variant="inverseOutline">
-              خدمات مشاوره
+              موضوعات قابل مشاوره
             </ButtonLink>
           </div>
         </div>

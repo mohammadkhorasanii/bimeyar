@@ -6,12 +6,6 @@ export const siteConfig = {
     "مشاوره تخصصی در امور بیمه‌ای تأمین اجتماعی به سه روش آنلاین، تلفنی و حضوری.",
 };
 
-/** Main call to action, shown in the header, mobile menu and hero. */
-export const consultationCta = {
-  href: "/#methods",
-  label: "دریافت مشاوره",
-};
-
 /**
  * The header scrolls to `sectionId` on the homepage; the footer links to the
  * full page at `page`.

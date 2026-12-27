@@ -8,7 +8,7 @@ export function DesktopNav() {
   const activeId = useActiveNavItem();
 
   return (
-    <nav aria-label="منوی اصلی" className="hidden xl:block">
+    <nav aria-label="منوی اصلی" className="hidden lg:block">
       <ul className="flex gap-5 text-[0.9375rem]">
         {navigation.map((item) => (
           <li key={item.sectionId}>
