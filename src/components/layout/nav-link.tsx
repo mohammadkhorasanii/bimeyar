@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { HashLink } from "@/components/ui/hash-link";
 
 export function NavLink({
   sectionId,
@@ -15,25 +13,14 @@ export function NavLink({
   className: string;
   onNavigate?: () => void;
 }) {
-  function handleNavigate() {
-    // Next.js does not scroll again when the URL already has this hash.
-    if (
-      window.location.pathname === "/" &&
-      window.location.hash === `#${sectionId}`
-    ) {
-      document.getElementById(sectionId)?.scrollIntoView();
-    }
-    onNavigate?.();
-  }
-
   return (
-    <Link
+    <HashLink
       href={`/#${sectionId}`}
-      onNavigate={handleNavigate}
+      onNavigate={onNavigate}
       aria-current={isActive ? "location" : undefined}
       className={className}
     >
       {label}
-    </Link>
+    </HashLink>
   );
 }

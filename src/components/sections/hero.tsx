@@ -38,8 +38,8 @@ export function Hero() {
             <ButtonLink href="/#methods" variant="inverse">
               روش‌های مشاوره
             </ButtonLink>
-            <ButtonLink href="/services" variant="inverseOutline">
-              موضوعات قابل مشاوره
+            <ButtonLink href="/#services" variant="inverseOutline">
+              خدمات مشاوره
             </ButtonLink>
           </div>
         </div>

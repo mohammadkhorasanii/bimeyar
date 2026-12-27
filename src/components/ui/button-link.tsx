@@ -1,5 +1,5 @@
-import Link from "next/link";
 import type { ComponentProps } from "react";
+import { HashLink } from "./hash-link";
 
 const variants = {
   primary: "bg-navy-800 text-white hover:bg-navy-900",
@@ -8,13 +8,13 @@ const variants = {
   inverseOutline: "border border-white/40 text-white hover:bg-white/10",
 };
 
-type ButtonLinkProps = Omit<ComponentProps<typeof Link>, "className"> & {
+type ButtonLinkProps = Omit<ComponentProps<typeof HashLink>, "className"> & {
   variant?: keyof typeof variants;
 };
 
 export function ButtonLink({ variant = "primary", ...props }: ButtonLinkProps) {
   return (
-    <Link
+    <HashLink
       {...props}
       className={`inline-flex min-h-12 items-center justify-center rounded-md px-6 py-2 font-semibold transition-colors ${variants[variant]}`}
     />
