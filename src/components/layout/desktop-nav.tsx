@@ -9,14 +9,14 @@ export function DesktopNav() {
 
   return (
     <nav aria-label="منوی اصلی" className="hidden xl:block">
-      <ul className="flex gap-5">
+      <ul className="flex gap-5 text-[0.9375rem]">
         {navigation.map((item) => (
           <li key={item.sectionId}>
             <NavLink
               sectionId={item.sectionId}
               label={item.label}
               isActive={item.sectionId === activeId}
-              className="block border-b-2 border-transparent py-5 font-medium text-muted transition-colors hover:text-navy-950 aria-[current]:border-navy-700 aria-[current]:text-navy-950"
+              className="flex h-18 items-center border-b-2 border-transparent font-medium text-muted transition-colors hover:text-navy-950 aria-[current]:border-navy-700 aria-[current]:text-navy-950"
             />
           </li>
         ))}

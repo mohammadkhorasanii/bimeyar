@@ -16,9 +16,9 @@ export function SiteHeader() {
         <div className="flex items-center gap-2 sm:gap-3">
           <Link
             href="/login"
-            className="flex min-h-11 items-center px-2 font-semibold text-navy-900 hover:text-navy-700"
+            className="flex min-h-11 items-center px-1 text-sm font-semibold whitespace-nowrap text-navy-900 hover:text-navy-700 sm:px-2 sm:text-base"
           >
-            ورود
+            ورود/ثبت‌نام
           </Link>
           {/* Too wide for phones, where the menu contains it instead. */}
           <div className="hidden sm:block">

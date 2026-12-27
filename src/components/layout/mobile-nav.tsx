@@ -34,7 +34,7 @@ export function MobileNav() {
         aria-expanded={isOpen}
         aria-controls={menuId}
         onClick={() => setIsOpen((open) => !open)}
-        className="flex min-h-11 items-center gap-2 rounded-md border border-line px-4 font-medium text-navy-950"
+        className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3 font-medium sm:px-4 text-navy-950"
       >
         <svg
           aria-hidden="true"
