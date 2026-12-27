@@ -1,3 +1,5 @@
+import uuid
+
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import PermissionsMixin
 from django.db import models
@@ -6,6 +8,14 @@ from django.utils import timezone
 
 from .identifiers import normalize_email, normalize_mobile, validate_mobile
 from .managers import UserManager
+
+
+class Role(models.TextChoices):
+    """Roles of the API. Every account is a user; the others are groups."""
+
+    USER = "user"
+    CONSULTANT = "consultant"
+    ADMIN = "admin"
 
 
 class User(AbstractBaseUser, PermissionsMixin):
@@ -57,8 +67,39 @@ class User(AbstractBaseUser, PermissionsMixin):
         self.email = normalize_email(self.email)
         self.mobile = normalize_mobile(self.mobile)
 
+    @property
+    def roles(self):
+        groups = {group.name for group in self.groups.all()}
+        return [role for role in Role if role == Role.USER or role in groups]
+
     def get_full_name(self):
         return self.full_name
 
     def get_short_name(self):
         return self.full_name
+
+
+class OTPChallenge(models.Model):
+    """A one-time code sent to an email address."""
+
+    class Purpose(models.TextChoices):
+        REGISTRATION = "registration"
+        PASSWORD_RESET = "password_reset"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    purpose = models.CharField(max_length=20, choices=Purpose)
+    email = models.EmailField()
+    # Empty when no code was sent, which makes the challenge impossible to pass
+    # while it looks the same from the outside.
+    code_hash = models.CharField(max_length=64, blank=True)
+    failed_attempts = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(db_index=True)
+    expires_at = models.DateTimeField()
+    verified_at = models.DateTimeField(null=True)
+    used_at = models.DateTimeField(null=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["email", "created_at"])]
+
+    def __str__(self):
+        return str(self.id)

@@ -1,5 +1,5 @@
 from .base import *  # noqa: F403
-from .base import env
+from .base import REST_FRAMEWORK, env
 
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS")
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS")
@@ -11,3 +11,13 @@ SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
 
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
+
+# Nginx must append the client address to X-Forwarded-For.
+REST_FRAMEWORK["NUM_PROXIES"] = 1
+
+# Rate limits must be shared between processes, so this cannot be the default
+# in-memory cache.
+CACHES = {"default": env.cache_url("CACHE_URL")}
+
+vars().update(env.email_url("EMAIL_URL"))
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")

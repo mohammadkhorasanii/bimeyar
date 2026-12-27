@@ -48,6 +48,9 @@ python manage.py runserver
 - http://localhost:8000/api/v1/docs/ shows the implemented API (development only)
 - http://localhost:8000/django-admin/ is for technical administration
 
+Verification codes are not sent in development: the email, including the code, is
+printed in the `runserver` terminal.
+
 ## Tests
 
 ```bash
@@ -58,8 +61,19 @@ pytest
 
 - `config/settings`: `development` is the default for `manage.py`, `production`
   for the ASGI and WSGI entry points
-- `apps/accounts`: the user model and its email and mobile identifiers
-- `apps/core`: service health
+- `apps/accounts`: users, roles, registration, login and password reset
+- `apps/core`: service health, error format, CSRF-protected session authentication,
+  request ids and background email
 
-Production must run behind a proxy that overwrites `X-Forwarded-Proto` and
+The API contract is `../docs/api/openapi.yaml`. The tests fail when the code or a
+response differs from it.
+
+## Production
+
+Install `requirements/production.txt` and set the production variables listed in
+`.env.example`. Run `python manage.py clearsessions` daily to delete expired
+sessions, which can hold the name and mobile number of abandoned registrations.
+
+Production must run behind a proxy that overwrites `X-Forwarded-Proto`, appends the
+client address to `X-Forwarded-For` (login limits depend on it) and
 routes only `/api/` and `/ws/` to Django, which keeps `/django-admin/` private.

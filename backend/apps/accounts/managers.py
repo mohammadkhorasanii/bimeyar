@@ -1,4 +1,5 @@
 from django.contrib.auth.base_user import BaseUserManager
+from django.core.exceptions import ValidationError
 
 from .identifiers import normalize_email, normalize_mobile
 
@@ -21,4 +22,10 @@ class UserManager(BaseUserManager):
         return self.create_user(email, mobile, full_name, password, **extra_fields)
 
     def get_by_natural_key(self, username):
-        return self.get(email=normalize_email(username))
+        """Find the account for a login identifier: an email or a mobile."""
+        if "@" in username:
+            return self.get(email=normalize_email(username))
+        try:
+            return self.get(mobile=normalize_mobile(username))
+        except ValidationError:
+            raise self.model.DoesNotExist from None
