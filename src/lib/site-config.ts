@@ -1,6 +1,6 @@
 export const siteConfig = {
   // Placeholder until the real brand name is provided through the environment.
-  brandName: process.env.NEXT_PUBLIC_BRAND_NAME?.trim() || "[نام برند]",
+  brandName: process.env.NEXT_PUBLIC_BRAND_NAME?.trim() || "تامـیـن یـار",
   title: "مشاوره امور بیمه‌ای تأمین اجتماعی",
   description:
     "مشاوره تخصصی در امور بیمه‌ای تأمین اجتماعی به سه روش آنلاین، تلفنی و حضوری.",
