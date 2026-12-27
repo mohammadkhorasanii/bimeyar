@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { navigation } from "@/lib/site-config";
+import { ButtonLink } from "@/components/ui/button-link";
+import { consultationCta, navigation } from "@/lib/site-config";
 import { NavLink } from "./nav-link";
 import { useActiveNavItem } from "./use-active-nav-item";
 
@@ -26,7 +27,7 @@ export function MobileNav() {
   }, [isOpen]);
 
   return (
-    <div className="lg:hidden">
+    <div className="xl:hidden">
       <button
         ref={buttonRef}
         type="button"
@@ -68,6 +69,14 @@ export function MobileNav() {
             </li>
           ))}
         </ul>
+        <div className="grid py-3 sm:hidden">
+          <ButtonLink
+            href={consultationCta.href}
+            onNavigate={() => setIsOpen(false)}
+          >
+            {consultationCta.label}
+          </ButtonLink>
+        </div>
       </nav>
     </div>
   );

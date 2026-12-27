@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button-link";
 import { Container } from "@/components/ui/container";
-import { siteConfig } from "@/lib/site-config";
+import { consultationCta, siteConfig } from "@/lib/site-config";
 import { DesktopNav } from "./desktop-nav";
 import { MobileNav } from "./mobile-nav";
 
@@ -12,7 +13,15 @@ export function SiteHeader() {
           {siteConfig.brandName}
         </Link>
         <DesktopNav />
-        <MobileNav />
+        <div className="flex items-center gap-3">
+          {/* Too wide for phones, where the menu contains it instead. */}
+          <div className="hidden sm:block">
+            <ButtonLink href={consultationCta.href}>
+              {consultationCta.label}
+            </ButtonLink>
+          </div>
+          <MobileNav />
+        </div>
       </Container>
     </header>
   );
