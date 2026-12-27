@@ -9,7 +9,7 @@ export function DesktopNav() {
 
   return (
     <nav aria-label="منوی اصلی" className="hidden xl:block">
-      <ul className="flex gap-6">
+      <ul className="flex gap-5">
         {navigation.map((item) => (
           <li key={item.sectionId}>
             <NavLink

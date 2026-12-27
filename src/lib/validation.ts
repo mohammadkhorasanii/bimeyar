@@ -1,0 +1,16 @@
+/** Converts Persian (۰-۹) and Arabic (٠-٩) digits to ASCII. */
+export function toAsciiDigits(value: string): string {
+  return value.replace(/[۰-۹٠-٩]/g, (digit) =>
+    String(digit.charCodeAt(0) & 0xf),
+  );
+}
+
+export function isEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+
+/** Accepts 09…, +989… and 00989…, in any digit script. */
+export function isIranianMobile(value: string): boolean {
+  const digits = toAsciiDigits(value).replace(/[\s-]/g, "");
+  return /^(0|\+98|0098)9\d{9}$/.test(digits);
+}
