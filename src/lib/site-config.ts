@@ -6,11 +6,21 @@ export const siteConfig = {
     "مشاوره تخصصی در امور بیمه‌ای تأمین اجتماعی به سه روش آنلاین، تلفنی و حضوری.",
 };
 
+/** Main call to action, shown in the header, mobile menu and hero. */
+export const consultationCta = {
+  href: "/#methods",
+  label: "دریافت مشاوره",
+};
+
+/**
+ * The header scrolls to `sectionId` on the homepage; the footer links to the
+ * full page at `page`.
+ */
 export const navigation = [
-  { href: "/", label: "صفحه اصلی" },
-  { href: "/services", label: "خدمات مشاوره" },
-  { href: "/about", label: "درباره مشاور" },
-  { href: "/articles", label: "مقررارت و بخشنامه های بیمه ای" },
-  { href: "/faq", label: "پرسش‌های متداول" },
-  { href: "/contact", label: "تماس با ما" },
+  { sectionId: "home", page: "/", label: "صفحه اصلی" },
+  { sectionId: "services", page: "/services", label: "خدمات مشاوره" },
+  { sectionId: "about", page: "/about", label: "درباره مشاور" },
+  { sectionId: "articles", page: "/articles", label: "مقررات و بخشنامه های بیمه ای" },
+  { sectionId: "faq", page: "/faq", label: "پرسش‌های متداول" },
+  { sectionId: "contact", page: "/contact", label: "تماس با ما" },
 ];

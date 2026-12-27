@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 
 export const metadata: Metadata = {
-  title: "مقررارت و بخشنامه های بیمه ای",
+  title: "مقررات و بخشنامه های بیمه ای",
   description:
     "مطالب آموزشی و مقررات تأمین اجتماعی با ذکر منبع قانونی و تاریخ به‌روزرسانی.",
 };
@@ -13,7 +13,7 @@ export default function ArticlesPage() {
   return (
     <>
       <PageHeader
-        title="مقالات و مقررات"
+        title="مقررات و بخشنامه های بیمه ای"
         description="مطالب آموزشی درباره امور بیمه‌ای تأمین اجتماعی."
       />
       <Section

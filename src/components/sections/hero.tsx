@@ -1,7 +1,7 @@
 import { ButtonLink } from "@/components/ui/button-link";
 import { Container } from "@/components/ui/container";
 import { formatNumber } from "@/lib/format";
-import { siteConfig } from "@/lib/site-config";
+import { consultationCta, siteConfig } from "@/lib/site-config";
 
 const steps = [
   {
@@ -24,7 +24,7 @@ const steps = [
 
 export function Hero() {
   return (
-    <section className="on-dark bg-navy-950 text-white">
+    <section id="home" className="on-dark bg-navy-950 text-white">
       <Container className="grid items-center gap-12 py-16 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:py-24">
         <div>
           <h1 className="text-3xl leading-[1.6] font-extrabold sm:text-5xl sm:leading-[1.5]">
@@ -35,11 +35,11 @@ export function Hero() {
             میان بگذارید؛ آنلاین، تلفنی یا حضوری.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <ButtonLink href="/#methods" variant="inverse">
-              روش‌های مشاوره
+            <ButtonLink href={consultationCta.href} variant="inverse">
+              {consultationCta.label}
             </ButtonLink>
-            <ButtonLink href="/services" variant="inverseOutline">
-              موضوعات قابل مشاوره
+            <ButtonLink href="/#services" variant="inverseOutline">
+              خدمات مشاوره
             </ButtonLink>
           </div>
         </div>
