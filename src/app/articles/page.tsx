@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 
 export const metadata: Metadata = {
-  title: "مقررارت و بخشنامه های حوزه ی بیمه ای",
+  title: "مقررارت و بخشنامه های بیمه ای",
   description:
     "مطالب آموزشی و مقررات تأمین اجتماعی با ذکر منبع قانونی و تاریخ به‌روزرسانی.",
 };
