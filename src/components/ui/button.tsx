@@ -10,7 +10,7 @@ const variants = {
 export type ButtonVariant = keyof typeof variants;
 
 export function buttonClassName(variant: ButtonVariant): string {
-  return `inline-flex min-h-12 items-center justify-center rounded-md px-6 py-2 font-semibold transition-colors ${variants[variant]}`;
+  return `inline-flex min-h-12 items-center justify-center rounded-md px-6 py-2 font-semibold transition-colors disabled:pointer-events-none disabled:text-muted aria-disabled:opacity-70 ${variants[variant]}`;
 }
 
 type ButtonProps = Omit<ComponentProps<"button">, "className"> & {

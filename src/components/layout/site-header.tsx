@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Container } from "@/components/ui/container";
 import { consultationCta, siteConfig } from "@/lib/site-config";
+import { AccountLink } from "./account-link";
 import { DesktopNav } from "./desktop-nav";
 import { MobileNav } from "./mobile-nav";
 
@@ -14,12 +15,7 @@ export function SiteHeader() {
         </Link>
         <DesktopNav />
         <div className="flex items-center gap-2 sm:gap-3">
-          <Link
-            href="/login"
-            className="flex min-h-11 items-center px-1 text-sm font-semibold whitespace-nowrap text-navy-900 hover:text-navy-700 sm:px-2 sm:text-base"
-          >
-            ورود/ثبت‌نام
-          </Link>
+          <AccountLink />
           {/* Too wide for phones, where the menu contains it instead. */}
           <div className="hidden sm:block">
             <ButtonLink href={consultationCta.href}>
