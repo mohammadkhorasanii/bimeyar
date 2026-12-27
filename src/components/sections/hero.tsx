@@ -31,7 +31,7 @@ export function Hero() {
             {siteConfig.title}
           </h1>
           <p className="mt-5 max-w-xl text-lg text-navy-200">
-            مسئله بیمه‌ای خود را با بازنشسته بخش درآمد سازمان تأمین اجتماعی در
+            مسئله بیمه‌ای خود را با بازنشسته بخش وصول حق بیمه سازمان تأمین اجتماعی در
             میان بگذارید؛ آنلاین، تلفنی یا حضوری.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
