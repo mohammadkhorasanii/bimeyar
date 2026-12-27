@@ -54,7 +54,7 @@ export default function HomePage() {
 
       <Section
         id="articles"
-        title="مقالات و مقررات بیمه‌ای"
+        title="مقررات و بخشنامه های بیمه ای"
         description="مطالب آموزشی با ذکر منبع قانونی و تاریخ آخرین به‌روزرسانی."
         action={
           <ButtonLink href="/articles" variant="outline">

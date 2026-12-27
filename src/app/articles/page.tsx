@@ -13,7 +13,7 @@ export default function ArticlesPage() {
   return (
     <>
       <PageHeader
-        title="مقالات و مقررات"
+        title="مقررات و بخشنامه های بیمه ای"
         description="مطالب آموزشی درباره امور بیمه‌ای تأمین اجتماعی."
       />
       <Section
