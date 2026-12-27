@@ -22,6 +22,7 @@ export default function HomePage() {
       </Section>
 
       <Section
+        id="about"
         tone="tinted"
         title="درباره مشاور"
         action={
@@ -31,12 +32,12 @@ export default function HomePage() {
         }
       >
         <p className="max-w-3xl text-lg">
-          مشاور این مجموعه بازنشسته سازمان تأمین اجتماعی است و پیش از این در بخش
-          درآمد سازمان فعالیت کرده است. او اکنون به‌صورت مستقل مشاوره می‌دهد.
+          مشاور این مجموعه بازنشسته سازمان تأمین اجتماعی است و پیش از این در واحد وصول حق بیمه ( درآمد ) بعنوان رئیس‌ واحد وصول حق اشتغال بکار داشته است
         </p>
       </Section>
 
       <Section
+        id="services"
         title="در چه موضوعاتی می‌توانید مشاوره بگیرید؟"
         action={
           <ButtonLink href="/services" variant="outline">
@@ -52,7 +53,8 @@ export default function HomePage() {
       </Section>
 
       <Section
-        title="مقالات و مقررات بیمه‌ای"
+        id="articles"
+        title="مقررات و بخشنامه های بیمه ای"
         description="مطالب آموزشی با ذکر منبع قانونی و تاریخ آخرین به‌روزرسانی."
         action={
           <ButtonLink href="/articles" variant="outline">
@@ -64,6 +66,7 @@ export default function HomePage() {
       </Section>
 
       <Section
+        id="faq"
         tone="tinted"
         title="پرسش‌های متداول"
         action={
@@ -75,7 +78,7 @@ export default function HomePage() {
         <FaqList limit={4} />
       </Section>
 
-      <Section title="تماس با ما">
+      <Section id="contact" title="تماس با ما">
         <div className="max-w-2xl">
           <ContactDetails />
         </div>

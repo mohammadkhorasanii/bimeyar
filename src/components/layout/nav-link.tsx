@@ -1,31 +1,26 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { HashLink } from "@/components/ui/hash-link";
 
 export function NavLink({
-  href,
+  sectionId,
   label,
+  isActive,
   className,
   onNavigate,
 }: {
-  href: string;
+  sectionId: string;
   label: string;
+  isActive: boolean;
   className: string;
   onNavigate?: () => void;
 }) {
-  const pathname = usePathname();
-  const isActive =
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
-
   return (
-    <Link
-      href={href}
+    <HashLink
+      href={`/#${sectionId}`}
       onNavigate={onNavigate}
-      aria-current={isActive ? "page" : undefined}
+      aria-current={isActive ? "location" : undefined}
       className={className}
     >
       {label}
-    </Link>
+    </HashLink>
   );
 }

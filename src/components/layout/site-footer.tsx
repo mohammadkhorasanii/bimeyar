@@ -15,9 +15,9 @@ export function SiteFooter() {
           <h2 className="font-semibold text-white">دسترسی سریع</h2>
           <ul className="mt-3">
             {navigation.map((item) => (
-              <li key={item.href}>
+              <li key={item.page}>
                 <Link
-                  href={item.href}
+                  href={item.page}
                   className="inline-block py-1 hover:text-white hover:underline"
                 >
                   {item.label}
