@@ -25,6 +25,8 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "apps.core",
     "apps.accounts",
+    "apps.content",
+    "apps.consultations",
 ]
 
 MIDDLEWARE = [
@@ -106,6 +108,7 @@ REST_FRAMEWORK = {
         "login_account": "30/hour",
         "otp_ip": "60/hour",
         "password_change": "10/hour",
+        "consultation_create": "10/hour",
     },
     # Trust no X-Forwarded-For header unless a proxy is configured.
     "NUM_PROXIES": 0,

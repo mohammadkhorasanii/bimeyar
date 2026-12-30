@@ -4,11 +4,12 @@ from pathlib import Path
 import pytest
 import yaml
 from django.conf import settings
+from django.contrib.auth.models import Group
 from django.core.cache import cache
 from jsonschema import Draft202012Validator
 from rest_framework.test import APIClient
 
-from apps.accounts.models import User
+from apps.accounts.models import Role, User
 from apps.core import mail
 
 PASSWORD = "correct-horse-battery"
@@ -52,10 +53,34 @@ class Contract:
         Draft202012Validator(
             {**schema, "components": self.document["components"]}
         ).validate(body)
-        if "$ref" in schema:
-            properties = self.resolve(schema).get("properties")
-            if properties:
-                assert set(body) <= set(properties), "undocumented field"
+        self.check_documented(schema, body)
+
+    def check_documented(self, schema, body):
+        """Fail on fields that the contract does not mention, at any depth."""
+        schema = self.resolve(schema)
+        if "oneOf" in schema:
+            schema = self.resolve(schema["oneOf"][0])
+        if isinstance(body, list):
+            for item in body:
+                self.check_documented(schema["items"], item)
+        elif isinstance(body, dict) and not schema.get("additionalProperties"):
+            properties, _ = object_fields(self.document, schema)
+            assert set(body) <= set(properties), "undocumented field"
+            for name, value in body.items():
+                self.check_documented(properties[name], value)
+
+
+def object_fields(document, schema):
+    """The properties and the required names of an object, across `allOf`."""
+    while "$ref" in schema:
+        schema = document["components"]["schemas"][schema["$ref"].rsplit("/", 1)[1]]
+    properties = dict(schema.get("properties", {}))
+    required = set(schema.get("required", []))
+    for part in schema.get("allOf", []):
+        part_properties, part_required = object_fields(document, part)
+        properties |= part_properties
+        required |= part_required
+    return properties, required
 
 
 class ContractClient(APIClient):
@@ -79,6 +104,9 @@ class ContractClient(APIClient):
 
     def patch(self, path, data=None, **kwargs):
         return super().patch(path, data or {}, format="json", **kwargs)
+
+    def put(self, path, data=None, **kwargs):
+        return super().put(path, data or {}, format="json", **kwargs)
 
     def sign_in(self, identifier="ali@example.com", password=PASSWORD):
         return self.post(
@@ -104,6 +132,42 @@ def user(db):
         full_name="علی رضایی",
         password=PASSWORD,
     )
+
+
+@pytest.fixture
+def signed_in(db, new_api):
+    """Create an account with the given roles and return its signed-in client."""
+
+    def create(name, *roles):
+        number = User.objects.count() + 1
+        user = User.objects.create_user(
+            email=f"{name}@example.com",
+            mobile=f"0935{number:07}",
+            full_name=name,
+            password=PASSWORD,
+        )
+        user.groups.set(Group.objects.filter(name__in=roles))
+        client = new_api()
+        client.sign_in(user.email)
+        client.user = user
+        return client
+
+    return create
+
+
+@pytest.fixture
+def client_api(signed_in):
+    return signed_in("client")
+
+
+@pytest.fixture
+def consultant_api(signed_in):
+    return signed_in("consultant", Role.CONSULTANT)
+
+
+@pytest.fixture
+def admin_api(signed_in):
+    return signed_in("admin", Role.ADMIN)
 
 
 @pytest.fixture(autouse=True)
