@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { RequestForm } from "@/components/request/request-form";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Container } from "@/components/ui/container";
@@ -25,7 +26,19 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return { title: `درخواست ${title}` };
 }
 
-export default async function RequestPage(props: Props) {
+export default function RequestPage(props: Props) {
+  return (
+    <Suspense
+      fallback={
+        <PageHeader title="درخواست مشاوره" description="در حال بارگذاری…" />
+      }
+    >
+      <RequestContent {...props} />
+    </Suspense>
+  );
+}
+
+async function RequestContent(props: Props) {
   const method = await getMethod(props);
 
   return (
