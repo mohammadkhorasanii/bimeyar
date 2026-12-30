@@ -1,12 +1,24 @@
 "use client";
 
+import { Suspense } from "react";
 import { navigation } from "@/lib/site-config";
 import { NavLink } from "./nav-link";
 import { useActiveNavItem } from "./use-active-nav-item";
 
 export function DesktopNav() {
-  const activeId = useActiveNavItem();
+  // Pages with an id in their URL are prerendered before the path is known.
+  return (
+    <Suspense fallback={<Nav activeId={null} />}>
+      <ActiveNav />
+    </Suspense>
+  );
+}
 
+function ActiveNav() {
+  return <Nav activeId={useActiveNavItem()} />;
+}
+
+function Nav({ activeId }: { activeId: string | null }) {
   return (
     <nav aria-label="منوی اصلی" className="hidden lg:block">
       <ul className="flex gap-5 text-[0.9375rem]">

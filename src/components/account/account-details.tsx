@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRedirectWhen } from "@/components/auth/use-redirect";
+import { ConsultationList } from "@/components/consultations/consultation-list";
 import { Button } from "@/components/ui/button";
 import { logout } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
@@ -28,9 +29,7 @@ export function AccountDetails() {
 
   if (session.status === "unavailable") {
     return (
-      <p role="alert">
-        ارتباط با سرور برقرار نشد. کمی بعد صفحه را تازه کنید.
-      </p>
+      <p role="alert">ارتباط با سرور برقرار نشد. کمی بعد صفحه را تازه کنید.</p>
     );
   }
   if (session.status !== "signed_in") {
@@ -39,18 +38,27 @@ export function AccountDetails() {
 
   const { full_name, email, mobile } = session.user;
   return (
-    <div className="grid gap-6">
-      <dl className="grid gap-4">
-        <Detail label="نام و نام خانوادگی" value={full_name} />
-        <Detail label="ایمیل" value={email} />
-        <Detail label="شماره موبایل" value={mobile} />
-      </dl>
-      <Button variant="outline" onClick={handleLogout}>
-        خروج از حساب
-      </Button>
-      <p role="alert" className="font-medium text-red-700 empty:hidden">
-        {message}
-      </p>
+    <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
+      <section className="min-w-0 rounded-lg border border-line bg-white p-6 sm:p-8">
+        <h2 className="mb-5 text-xl font-bold text-navy-950">
+          درخواست‌های مشاوره
+        </h2>
+        <ConsultationList />
+      </section>
+      <section className="grid min-w-0 gap-6 rounded-lg border border-line bg-white p-6 sm:p-8">
+        <h2 className="text-xl font-bold text-navy-950">مشخصات</h2>
+        <dl className="grid gap-4">
+          <Detail label="نام و نام خانوادگی" value={full_name} />
+          <Detail label="ایمیل" value={email} />
+          <Detail label="شماره موبایل" value={mobile} />
+        </dl>
+        <Button variant="outline" onClick={handleLogout}>
+          خروج از حساب
+        </Button>
+        <p role="alert" className="font-medium text-red-700 empty:hidden">
+          {message}
+        </p>
+      </section>
     </div>
   );
 }

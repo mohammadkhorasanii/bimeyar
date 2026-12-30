@@ -1,10 +1,22 @@
 import { EmptyState } from "@/components/ui/empty-state";
+import { LiveContent } from "@/components/ui/live-content";
+import type { components } from "@/lib/api/schema";
 import { getArticles } from "@/lib/content";
 import { formatJalaliDate } from "@/lib/format";
 
-export async function ArticleList({ limit }: { limit?: number }) {
-  const articles = (await getArticles()).slice(0, limit);
+export function ArticleList({ limit }: { limit?: number }) {
+  return (
+    <LiveContent load={() => getArticles(limit)}>
+      {({ results }) => <Articles articles={results} />}
+    </LiveContent>
+  );
+}
 
+function Articles({
+  articles,
+}: {
+  articles: components["schemas"]["ArticleSummary"][];
+}) {
   if (articles.length === 0) {
     return (
       <EmptyState
@@ -24,20 +36,20 @@ export async function ArticleList({ limit }: { limit?: number }) {
           <h3 className="text-lg font-bold text-navy-950">{article.title}</h3>
           <p className="mt-2 grow text-muted">{article.summary}</p>
           <dl className="mt-5 space-y-1 border-t border-line pt-4 text-sm">
-            {article.legalSource && (
+            {article.legal_source && (
               <div className="flex gap-2">
                 <dt className="shrink-0 text-muted">منبع قانونی:</dt>
                 <dd>
-                  {article.legalSource.url ? (
+                  {article.legal_source.url ? (
                     <a
-                      href={article.legalSource.url}
+                      href={article.legal_source.url}
                       rel="noopener noreferrer"
                       className="text-navy-700 underline"
                     >
-                      {article.legalSource.title}
+                      {article.legal_source.title}
                     </a>
                   ) : (
-                    article.legalSource.title
+                    article.legal_source.title
                   )}
                 </dd>
               </div>
@@ -45,8 +57,8 @@ export async function ArticleList({ limit }: { limit?: number }) {
             <div className="flex gap-2">
               <dt className="shrink-0 text-muted">آخرین به‌روزرسانی:</dt>
               <dd>
-                <time dateTime={article.updatedAt}>
-                  {formatJalaliDate(article.updatedAt)}
+                <time dateTime={article.updated_at}>
+                  {formatJalaliDate(article.updated_at)}
                 </time>
               </dd>
             </div>

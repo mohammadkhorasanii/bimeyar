@@ -1,18 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { FormFeedback } from "@/components/auth/form-feedback";
 import { useForm, type FieldErrors } from "@/components/auth/use-form";
 import { setReturnPath } from "@/components/auth/use-redirect";
 import { ButtonLink } from "@/components/ui/button-link";
 import { TextArea, TextField } from "@/components/ui/text-field";
+import { createConsultation } from "@/lib/api/consultations";
+import type { ConsultationMethodId } from "@/lib/consultations";
 import { useSession } from "@/lib/session";
-import type { ConsultationMethodId } from "@/lib/types";
 
 const applicantTypes = [
   { value: "individual", label: "شخص حقیقی" },
   { value: "company", label: "شرکت یا کارگاه" },
-];
+] as const;
 
 export function RequestForm({ method }: { method: ConsultationMethodId }) {
   const session = useSession();
@@ -70,11 +72,10 @@ function Fields({
   mobile: string;
 }) {
   const asksApplicantType = method !== "online";
-  const [notice, setNotice] = useState("");
+  const router = useRouter();
 
   function validate(form: FormData): FieldErrors {
     const errors: FieldErrors = {};
-    setNotice("");
     if (asksApplicantType && !form.get("applicant_type")) {
       errors.applicant_type = "نوع متقاضی را انتخاب کنید.";
     }
@@ -89,11 +90,19 @@ function Fields({
 
   const { formRef, errors, handleSubmit, ...feedback } = useForm(
     validate,
-    // TODO: POST consultations/ once the backend implements it (phase B3).
-    async () =>
-      setNotice(
-        "ثبت درخواست هنوز فعال نشده است و این درخواست برای مشاور ارسال نشد.",
-      ),
+    async (form) => {
+      const type = applicantTypes.find(
+        ({ value }) => value === form.get("applicant_type"),
+      );
+      const { id } = await createConsultation({
+        method,
+        applicant_type: type?.value,
+        subject: String(form.get("subject")),
+        description: String(form.get("description")),
+      });
+      // Replaces the form, so that going back does not lead to it again.
+      router.replace(`/account/requests/${id}`);
+    },
   );
 
   return (
@@ -160,9 +169,6 @@ function Fields({
         </p>
       )}
       <FormFeedback {...feedback}>ثبت درخواست</FormFeedback>
-      <p role="status" className="font-medium text-navy-900 empty:hidden">
-        {notice}
-      </p>
     </form>
   );
 }

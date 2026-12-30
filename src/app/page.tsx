@@ -4,11 +4,15 @@ import { FaqList } from "@/components/sections/faq-list";
 import { Hero } from "@/components/sections/hero";
 import { MethodList } from "@/components/sections/method-list";
 import { ServiceList } from "@/components/sections/service-list";
+import { InitialHashScroll } from "@/components/ui/initial-hash-scroll";
+import { LiveContent } from "@/components/ui/live-content";
 import { Section } from "@/components/ui/section";
+import { getSite } from "@/lib/content";
 
 export default function HomePage() {
   return (
     <>
+      <InitialHashScroll />
       <Hero />
 
       <Section
@@ -19,20 +23,17 @@ export default function HomePage() {
         <MethodList />
       </Section>
 
-      <Section
-        id="about"
-        tone="navy"
-        title="درباره مشاور"
-      >
-        <p className="max-w-3xl text-lg">
-          مشاور این مجموعه بازنشسته سازمان تأمین اجتماعی است و پیش از این در واحد وصول حق بیمه ( درآمد ) بعنوان رئیس‌ واحد وصول حق اشتغال بکار داشته است
-        </p>
+      <Section id="about" tone="navy" title="درباره مشاور">
+        <LiveContent load={getSite}>
+          {({ consultant_bio }) => (
+            <p className="max-w-3xl text-lg whitespace-pre-line">
+              {consultant_bio}
+            </p>
+          )}
+        </LiveContent>
       </Section>
 
-      <Section
-        id="services"
-        title="در چه موضوعاتی می‌توانید مشاوره بگیرید؟"
-      >
+      <Section id="services" title="در چه موضوعاتی می‌توانید مشاوره بگیرید؟">
         <ServiceList />
       </Section>
 

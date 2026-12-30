@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { backendUrl } from "./src/lib/backend-url";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -8,7 +9,7 @@ const nextConfig: NextConfig = {
   rewrites: async () => [
     {
       source: "/api/:path*",
-      destination: `${process.env.BACKEND_URL || "http://127.0.0.1:8000"}/api/:path*/`,
+      destination: `${backendUrl}/api/:path*/`,
     },
   ],
   turbopack: {

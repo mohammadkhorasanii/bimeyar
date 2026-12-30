@@ -3,11 +3,26 @@ const jalaliDate = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
   timeZone: "Asia/Tehran",
 });
 
+const jalaliDateTime = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+  dateStyle: "long",
+  timeStyle: "short",
+  timeZone: "Asia/Tehran",
+});
+
 const persianNumber = new Intl.NumberFormat("fa-IR");
 
 /** Formats an ISO date in the Jalali calendar, e.g. «۱ فروردین ۱۴۰۴». */
 export function formatJalaliDate(iso: string): string {
   return jalaliDate.format(new Date(iso));
+}
+
+export function formatJalaliDateTime(iso: string): string {
+  return jalaliDateTime.format(new Date(iso));
+}
+
+/** The API counts in rial, people in toman. */
+export function formatToman(amountRial: number): string {
+  return `${formatNumber(amountRial / 10)} تومان`;
 }
 
 export function formatNumber(value: number): string {

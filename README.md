@@ -13,7 +13,7 @@ cp .env.example .env.local   # then set NEXT_PUBLIC_BRAND_NAME
 npm run dev
 ```
 
-Open http://localhost:3000. Login and registration also need the backend, which runs
+Open http://localhost:3000. The site content, accounts and requests need the backend, which runs
 in a second terminal as described in `backend/README.md`. Its terminal shows the
 email verification codes during development.
 
