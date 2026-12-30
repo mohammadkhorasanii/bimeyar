@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
-import { headerNavigation } from "@/lib/site-config";
+import { navigation } from "@/lib/site-config";
 
 /** Distance from the viewport top, just below where a clicked section lands. */
 const ACTIVATION_OFFSET = 120;
@@ -18,7 +18,7 @@ function subscribe(onChange: () => void) {
 
 /** The navigation section under the activation line, if there is one. */
 function getVisibleSection(): string | null {
-  const visible = headerNavigation.find(({ sectionId }) => {
+  const visible = navigation.find(({ sectionId }) => {
     const rect = document.getElementById(sectionId)?.getBoundingClientRect();
     return (
       rect && rect.top <= ACTIVATION_OFFSET && rect.bottom > ACTIVATION_OFFSET
@@ -39,7 +39,7 @@ export function useActiveNavItem(): string | null {
   if (pathname === "/") return visibleSection;
 
   return (
-    headerNavigation.find(({ page }) => page !== "/" && pathname.startsWith(page))
+    navigation.find(({ page }) => page !== "/" && pathname.startsWith(page))
       ?.sectionId ?? null
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { headerNavigation } from "@/lib/site-config";
+import { navigation } from "@/lib/site-config";
 import { NavLink } from "./nav-link";
 import { useActiveNavItem } from "./use-active-nav-item";
 
@@ -10,7 +10,7 @@ export function DesktopNav() {
   return (
     <nav aria-label="منوی اصلی" className="hidden lg:block">
       <ul className="flex gap-5 text-[0.9375rem]">
-        {headerNavigation.map((item) => (
+        {navigation.map((item) => (
           <li key={item.sectionId}>
             <NavLink
               sectionId={item.sectionId}

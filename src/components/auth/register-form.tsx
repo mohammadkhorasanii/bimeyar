@@ -15,7 +15,7 @@ import { PasswordStep } from "./password-step";
 import { RestartButton } from "./restart-button";
 import { useEmailFlow } from "./use-email-flow";
 import { useForm, type FieldErrors } from "./use-form";
-import { useRedirectWhen } from "./use-redirect";
+import { useRedirectAfterLogin } from "./use-redirect";
 
 type Details = { full_name: string; mobile: string; email: string };
 
@@ -49,7 +49,7 @@ function validate(form: FormData): FieldErrors {
 }
 
 export function RegisterForm() {
-  useRedirectWhen("signed_in", "/account");
+  useRedirectAfterLogin();
   const flow = useEmailFlow<Details>();
   const { step } = flow;
 

@@ -1,6 +1,5 @@
 import { Advantages } from "@/components/sections/advantages";
 import { ArticleList } from "@/components/sections/article-list";
-import { ContactDetails } from "@/components/sections/contact-details";
 import { FaqList } from "@/components/sections/faq-list";
 import { Hero } from "@/components/sections/hero";
 import { MethodList } from "@/components/sections/method-list";
@@ -55,12 +54,6 @@ export default function HomePage() {
         title="پرسش‌های متداول"
       >
         <FaqList tone="dark" />
-      </Section>
-
-      <Section id="contact" title="تماس با ما">
-        <div className="max-w-2xl">
-          <ContactDetails />
-        </div>
       </Section>
     </>
   );

@@ -1,7 +1,8 @@
-import Link from "next/link";
 import { ContactDetails } from "@/components/sections/contact-details";
 import { Container } from "@/components/ui/container";
+import { HashLink } from "@/components/ui/hash-link";
 import { navigation, siteConfig } from "@/lib/site-config";
+import { MessengerLinks } from "./messenger-links";
 
 export function SiteFooter() {
   return (
@@ -10,18 +11,19 @@ export function SiteFooter() {
         <div>
           <p className="text-lg font-bold text-white">{siteConfig.brandName}</p>
           <p className="mt-3 max-w-sm">{siteConfig.description}</p>
+          <MessengerLinks />
         </div>
         <nav aria-label="پیوندهای پایین صفحه">
           <h2 className="font-semibold text-white">دسترسی سریع</h2>
           <ul className="mt-3">
             {navigation.map((item) => (
-              <li key={item.page}>
-                <Link
-                  href={item.page}
+              <li key={item.sectionId}>
+                <HashLink
+                  href={`/#${item.sectionId}`}
                   className="inline-block py-1 hover:text-white hover:underline"
                 >
                   {item.label}
-                </Link>
+                </HashLink>
               </li>
             ))}
           </ul>

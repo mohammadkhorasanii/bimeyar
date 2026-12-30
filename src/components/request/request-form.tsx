@@ -1,0 +1,168 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { FormFeedback } from "@/components/auth/form-feedback";
+import { useForm, type FieldErrors } from "@/components/auth/use-form";
+import { setReturnPath } from "@/components/auth/use-redirect";
+import { ButtonLink } from "@/components/ui/button-link";
+import { TextArea, TextField } from "@/components/ui/text-field";
+import { useSession } from "@/lib/session";
+import type { ConsultationMethodId } from "@/lib/types";
+
+const applicantTypes = [
+  { value: "individual", label: "شخص حقیقی" },
+  { value: "company", label: "شرکت یا کارگاه" },
+];
+
+export function RequestForm({ method }: { method: ConsultationMethodId }) {
+  const session = useSession();
+  const isSignedIn = session.status === "signed_in";
+
+  // The visit that login should return to is over once the form is shown.
+  useEffect(() => {
+    if (isSignedIn) setReturnPath(null);
+  }, [isSignedIn]);
+
+  if (session.status === "loading") {
+    return <p role="status">در حال بارگذاری…</p>;
+  }
+  if (session.status === "unavailable") {
+    return (
+      <p role="alert">
+        ارتباط با سرور برقرار نشد. کمی بعد صفحه را تازه کنید.
+      </p>
+    );
+  }
+  if (session.status === "anonymous") {
+    const rememberPage = () => setReturnPath(`/request/${method}`);
+    return (
+      <div>
+        <h2 className="text-xl font-bold text-navy-950">
+          ابتدا وارد حساب خود شوید
+        </h2>
+        <p className="mt-2 text-muted">
+          پاسخ مشاور و وضعیت درخواست در حساب کاربری شما نمایش داده می‌شود. پس از
+          ورود به همین صفحه برمی‌گردید.
+        </p>
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+          <ButtonLink href="/login" onNavigate={rememberPage}>
+            ورود
+          </ButtonLink>
+          <ButtonLink
+            href="/register"
+            variant="outline"
+            onNavigate={rememberPage}
+          >
+            ساخت حساب کاربری
+          </ButtonLink>
+        </div>
+      </div>
+    );
+  }
+  return <Fields method={method} mobile={session.user.mobile} />;
+}
+
+function Fields({
+  method,
+  mobile,
+}: {
+  method: ConsultationMethodId;
+  mobile: string;
+}) {
+  const asksApplicantType = method !== "online";
+  const [notice, setNotice] = useState("");
+
+  function validate(form: FormData): FieldErrors {
+    const errors: FieldErrors = {};
+    setNotice("");
+    if (asksApplicantType && !form.get("applicant_type")) {
+      errors.applicant_type = "نوع متقاضی را انتخاب کنید.";
+    }
+    if (!String(form.get("subject") ?? "").trim()) {
+      errors.subject = "موضوع درخواست را وارد کنید.";
+    }
+    if (!String(form.get("description") ?? "").trim()) {
+      errors.description = "شرح مسئله را وارد کنید.";
+    }
+    return errors;
+  }
+
+  const { formRef, errors, handleSubmit, ...feedback } = useForm(
+    validate,
+    // TODO: POST consultations/ once the backend implements it (phase B3).
+    async () =>
+      setNotice(
+        "ثبت درخواست هنوز فعال نشده است و این درخواست برای مشاور ارسال نشد.",
+      ),
+  );
+
+  return (
+    <form
+      ref={formRef}
+      method="post"
+      noValidate
+      onSubmit={handleSubmit}
+      className="grid gap-6"
+    >
+      {asksApplicantType && (
+        <fieldset
+          aria-describedby={errors.applicant_type && "applicant-type-error"}
+        >
+          <legend className="mb-2 font-semibold text-navy-950">
+            نوع متقاضی
+          </legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {applicantTypes.map(({ value, label }) => (
+              <label
+                key={value}
+                className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md border border-slate-500 px-4 has-checked:border-navy-700 has-checked:bg-navy-50"
+              >
+                <input
+                  type="radio"
+                  name="applicant_type"
+                  value={value}
+                  required
+                  className="size-5 accent-navy-700"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+          {errors.applicant_type && (
+            <p id="applicant-type-error" className="mt-1 text-sm text-red-700">
+              {errors.applicant_type}
+            </p>
+          )}
+        </fieldset>
+      )}
+      <TextField
+        label="موضوع"
+        name="subject"
+        maxLength={200}
+        required
+        hint="در یک جمله. نمونه: اعتراض به بدهی اعلام‌شده کارگاه"
+        error={errors.subject}
+      />
+      <TextArea
+        label="شرح مسئله"
+        name="description"
+        rows={7}
+        maxLength={5000}
+        required
+        hint="آنچه پیش آمده و پرسش خود را بنویسید."
+        error={errors.description}
+      />
+      {method === "phone" && (
+        <p className="text-muted">
+          مشاور در زمان نوبت با شماره{" "}
+          <bdi className="font-semibold text-navy-950">{mobile}</bdi> تماس
+          می‌گیرد.
+        </p>
+      )}
+      <FormFeedback {...feedback}>ثبت درخواست</FormFeedback>
+      <p role="status" className="font-medium text-navy-900 empty:hidden">
+        {notice}
+      </p>
+    </form>
+  );
+}

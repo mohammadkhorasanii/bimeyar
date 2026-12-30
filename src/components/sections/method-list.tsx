@@ -63,8 +63,7 @@ export async function MethodList() {
                   <li key={step}>{step}</li>
                 ))}
               </ol>
-              {/* TODO: link to the request form once it exists. */}
-              <ButtonLink href="/login" variant="inverse">
+              <ButtonLink href={`/request/${method.id}`} variant="inverse">
                 {requestLabels[method.id]}
               </ButtonLink>
             </>

@@ -7,7 +7,7 @@ import { setSession } from "@/lib/session";
 import { isEmail, isIranianMobile } from "@/lib/validation";
 import { FormFeedback } from "./form-feedback";
 import { useForm, type FieldErrors } from "./use-form";
-import { useRedirectWhen } from "./use-redirect";
+import { useRedirectAfterLogin } from "./use-redirect";
 
 function validate(form: FormData): FieldErrors {
   const identifier = String(form.get("identifier") ?? "");
@@ -34,7 +34,7 @@ async function submit(form: FormData) {
 }
 
 export function LoginForm() {
-  useRedirectWhen("signed_in", "/account");
+  useRedirectAfterLogin();
   const { formRef, errors, handleSubmit, ...feedback } = useForm(
     validate,
     submit,
