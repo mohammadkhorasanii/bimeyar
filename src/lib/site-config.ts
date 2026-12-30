@@ -7,8 +7,8 @@ export const siteConfig = {
 };
 
 /**
- * The header scrolls to `sectionId` on the homepage; the footer links to the
- * full page at `page`.
+ * The footer links to the full page at `page`. The header has fewer items and
+ * scrolls to `sectionId` on the homepage.
  */
 export const navigation = [
   { sectionId: "home", page: "/", label: "صفحه اصلی" },
@@ -18,3 +18,8 @@ export const navigation = [
   { sectionId: "faq", page: "/faq", label: "پرسش‌های متداول" },
   { sectionId: "contact", page: "/contact", label: "تماس با ما" },
 ];
+
+const footerOnly = ["faq", "contact"];
+export const headerNavigation = navigation.filter(
+  ({ sectionId }) => !footerOnly.includes(sectionId),
+);
