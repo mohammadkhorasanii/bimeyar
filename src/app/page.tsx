@@ -48,12 +48,8 @@ export default function HomePage() {
         <ArticleList limit={3} />
       </Section>
 
-      <Section
-        id="faq"
-        tone="navy"
-        title="پرسش‌های متداول"
-      >
-        <FaqList tone="dark" />
+      <Section id="faq" title="پرسش‌های متداول">
+        <FaqList />
       </Section>
     </>
   );
