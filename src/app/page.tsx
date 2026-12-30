@@ -5,7 +5,6 @@ import { FaqList } from "@/components/sections/faq-list";
 import { Hero } from "@/components/sections/hero";
 import { MethodList } from "@/components/sections/method-list";
 import { ServiceList } from "@/components/sections/service-list";
-import { ButtonLink } from "@/components/ui/button-link";
 import { Section } from "@/components/ui/section";
 
 export default function HomePage() {
@@ -23,13 +22,8 @@ export default function HomePage() {
 
       <Section
         id="about"
-        tone="tinted"
+        tone="navy"
         title="درباره مشاور"
-        action={
-          <ButtonLink href="/about" variant="outline">
-            آشنایی بیشتر
-          </ButtonLink>
-        }
       >
         <p className="max-w-3xl text-lg">
           مشاور این مجموعه بازنشسته سازمان تأمین اجتماعی است و پیش از این در واحد وصول حق بیمه ( درآمد ) بعنوان رئیس‌ واحد وصول حق اشتغال بکار داشته است
@@ -39,16 +33,11 @@ export default function HomePage() {
       <Section
         id="services"
         title="در چه موضوعاتی می‌توانید مشاوره بگیرید؟"
-        action={
-          <ButtonLink href="/services" variant="outline">
-            همه خدمات مشاوره
-          </ButtonLink>
-        }
       >
         <ServiceList />
       </Section>
 
-      <Section tone="tinted" title="مشاوره تخصصی چه کمکی می‌کند؟">
+      <Section tone="navy" title="مشاوره تخصصی چه کمکی می‌کند؟">
         <Advantages />
       </Section>
 
@@ -56,26 +45,16 @@ export default function HomePage() {
         id="articles"
         title="مقررات و بخشنامه های بیمه ای"
         description="مطالب آموزشی با ذکر منبع قانونی و تاریخ آخرین به‌روزرسانی."
-        action={
-          <ButtonLink href="/articles" variant="outline">
-            همه مقالات
-          </ButtonLink>
-        }
       >
         <ArticleList limit={3} />
       </Section>
 
       <Section
         id="faq"
-        tone="tinted"
+        tone="navy"
         title="پرسش‌های متداول"
-        action={
-          <ButtonLink href="/faq" variant="outline">
-            همه پرسش‌ها
-          </ButtonLink>
-        }
       >
-        <FaqList limit={4} />
+        <FaqList tone="dark" />
       </Section>
 
       <Section id="contact" title="تماس با ما">
