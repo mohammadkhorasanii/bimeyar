@@ -1,19 +1,24 @@
-"""Registration and password reset.
+"""Registration, password reset and user administration.
 
-Both flows span several requests. The session holds the id of the current
+The first two span several requests. The session holds the id of the current
 challenge, so a code only works in the browser that asked for it.
 """
 
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.contrib.auth.models import Group
 from django.db import IntegrityError, transaction
+from django.db.models import F, Q
+from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import ValidationError
 
+from apps.core import audit
 from apps.core.exceptions import Conflict
 from apps.core.mail import send_mail_in_background
 
 from . import otp
-from .models import OTPChallenge, User
+from .identifiers import ascii_digits
+from .models import OTPChallenge, Role, User
 
 Purpose = OTPChallenge.Purpose
 
@@ -106,6 +111,69 @@ def check_password_strength(password, user):
         validate_password(password, user)
     except DjangoValidationError as error:
         raise ValidationError({"password": error.messages}) from None
+
+
+def find_users(*, search="", role=None):
+    users = User.objects.prefetch_related("groups").order_by("-date_joined", "-id")
+    if role and role != Role.USER:
+        users = users.filter(groups__name=role)
+    if search:
+        users = users.filter(matches_user(search))
+    return users
+
+
+def matches_user(search, prefix=""):
+    """A filter on the name, email or mobile number of a user."""
+    return (
+        Q(**{f"{prefix}full_name__icontains": search})
+        | Q(**{f"{prefix}email__icontains": search})
+        | Q(**{f"{prefix}mobile__contains": ascii_digits(search)})
+    )
+
+
+def get_user(user_id):
+    return get_object_or_404(User.objects.prefetch_related("groups"), pk=user_id)
+
+
+@transaction.atomic
+def update_user(user, *, actor, is_active=None, roles=None):
+    # Locking the group makes concurrent changes wait, so that two admins
+    # cannot remove each other and leave the site without one.
+    admins = Group.objects.select_for_update().get(name=Role.ADMIN)
+    user = User.objects.select_for_update().get(pk=user.pk)
+    old_roles = set(user.roles)
+    new_roles = old_roles if roles is None else {Role.USER, *roles}
+    was_active = user.is_active
+    if is_active is not None:
+        user.is_active = is_active
+    if new_roles == old_roles and user.is_active == was_active:
+        return user
+
+    if was_active and Role.ADMIN in old_roles:
+        stays_admin = user.is_active and Role.ADMIN in new_roles
+        others = admins.user_set.filter(is_active=True).exclude(pk=user.pk)
+        if not stays_admin and not others.exists():
+            raise Conflict("last_admin", "دست‌کم یک مدیر فعال باید باقی بماند.")
+
+    # Existing sessions end: a new role needs the shorter session lifetime, and
+    # a deactivated account must not get its old sessions back later.
+    user.session_version = F("session_version") + 1
+    user.save(update_fields=["is_active", "session_version"])
+    user.groups.remove(*Group.objects.filter(name__in=old_roles - new_roles))
+    user.groups.add(*Group.objects.filter(name__in=new_roles - old_roles))
+
+    if user.is_active != was_active:
+        verb = "activated" if user.is_active else "deactivated"
+        audit.record(actor, f"user.{verb}", user)
+    if new_roles != old_roles:
+        audit.record(
+            actor,
+            "user.roles_changed",
+            user,
+            old=sorted(old_roles),
+            new=sorted(new_roles),
+        )
+    return get_user(user.pk)
 
 
 def _start(request, purpose, email, **details):

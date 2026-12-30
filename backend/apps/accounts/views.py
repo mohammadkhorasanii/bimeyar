@@ -3,12 +3,23 @@ from django.middleware.csrf import get_token
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import AuthenticationFailed
-from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.api import (
+    PublicView,
+    page_of,
+    paginated,
+    validated,
+    validated_query,
+)
+
 from . import services
+from .models import Role
+from .permissions import has_role
 from .serializers import (
+    AdminUpdateUserSerializer,
+    AdminUserSerializer,
     ChangePasswordSerializer,
     CurrentUserSerializer,
     LoginSerializer,
@@ -19,6 +30,7 @@ from .serializers import (
     RegisterSerializer,
     SetPasswordSerializer,
     UpdateProfileSerializer,
+    UserQuerySerializer,
 )
 from .throttles import (
     LoginAccountThrottle,
@@ -26,16 +38,6 @@ from .throttles import (
     OTPSendIPThrottle,
     PasswordChangeThrottle,
 )
-
-
-def validated(serializer_class, request):
-    serializer = serializer_class(data=request.data, context={"request": request})
-    serializer.is_valid(raise_exception=True)
-    return serializer.validated_data
-
-
-class PublicView(APIView):
-    permission_classes = [AllowAny]
 
 
 class CSRFView(PublicView):
@@ -201,3 +203,39 @@ class ChangePasswordView(APIView):
         # Keep this session; the others no longer match the password.
         update_session_auth_hash(request, request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AdminUserListView(APIView):
+    permission_classes = [has_role(Role.ADMIN)]
+
+    @extend_schema(
+        operation_id="admin_list_users",
+        parameters=[UserQuerySerializer],
+        responses=page_of(AdminUserSerializer),
+    )
+    def get(self, request):
+        query = validated_query(UserQuerySerializer, request)
+        users = services.find_users(search=query["search"], role=query.get("role"))
+        return paginated(users, query, AdminUserSerializer)
+
+
+class AdminUserView(APIView):
+    permission_classes = [has_role(Role.ADMIN)]
+
+    @extend_schema(operation_id="admin_get_user", responses=AdminUserSerializer)
+    def get(self, request, user_id):
+        return Response(AdminUserSerializer(services.get_user(user_id)).data)
+
+    @extend_schema(
+        operation_id="admin_update_user",
+        request=AdminUpdateUserSerializer,
+        responses=AdminUserSerializer,
+    )
+    def patch(self, request, user_id):
+        user = services.get_user(user_id)
+        changes = validated(AdminUpdateUserSerializer, request)
+        user = services.update_user(user, actor=request.user, **changes)
+        if user == request.user:
+            # The change ended every session of this account except this one.
+            update_session_auth_hash(request, user)
+        return Response(AdminUserSerializer(user).data)

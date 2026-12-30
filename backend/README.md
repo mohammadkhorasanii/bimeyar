@@ -44,6 +44,11 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
+Roles are separate from technical access. Give the first admin its role in
+http://localhost:8000/django-admin/ by opening the user and adding the groups
+`admin` and `consultant`; that admin then manages the others through the API. Sign
+out and in again after changing groups there.
+
 - http://localhost:8000/api/v1/health/ reports the database connection
 - http://localhost:8000/api/v1/docs/ shows the implemented API (development only)
 - http://localhost:8000/django-admin/ is for technical administration
@@ -62,7 +67,9 @@ pytest
 - `config/settings`: `development` is the default for `manage.py`, `production`
   for the ASGI and WSGI entry points
 - `apps/accounts`: users, roles, registration, login and password reset
-- `apps/core`: service health, error format, CSRF-protected session authentication,
+- `apps/content`: site details, services, questions and articles
+- `apps/consultations`: consultation methods, requests, review and price
+- `apps/core`: service health, audit log, error format, CSRF-protected session authentication,
   request ids and background email
 
 The API contract is `../docs/api/openapi.yaml`. The tests fail when the code or a

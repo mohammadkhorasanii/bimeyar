@@ -1,6 +1,8 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from apps.core.api import PageQuerySerializer
+
 from . import otp
 from .identifiers import normalize_email, normalize_mobile
 from .models import OTPChallenge, Role, User
@@ -109,3 +111,37 @@ class CurrentUserSerializer(serializers.ModelSerializer):
 
 class UpdateProfileSerializer(serializers.Serializer):
     full_name = serializers.CharField(max_length=150)
+
+
+class AdminUserSerializer(serializers.ModelSerializer):
+    roles = serializers.ListField(child=serializers.ChoiceField(choices=Role.choices))
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "full_name",
+            "email",
+            "mobile",
+            "is_active",
+            "roles",
+            "date_joined",
+        ]
+        read_only_fields = fields
+
+
+class AdminUpdateUserSerializer(serializers.Serializer):
+    is_active = serializers.BooleanField(required=False)
+    roles = serializers.ListField(
+        child=serializers.ChoiceField(choices=Role.choices), required=False
+    )
+
+    def validate(self, attrs):
+        if not attrs:
+            raise serializers.ValidationError("هیچ تغییری ارسال نشده است.")
+        return attrs
+
+
+class UserQuerySerializer(PageQuerySerializer):
+    search = serializers.CharField(allow_blank=True, default="")
+    role = serializers.ChoiceField(choices=Role.choices, required=False)

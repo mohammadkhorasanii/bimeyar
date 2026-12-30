@@ -10,6 +10,8 @@ urlpatterns = [
     path("django-admin/", admin.site.urls),
     path("api/v1/", include("apps.core.urls")),
     path("api/v1/", include("apps.accounts.urls")),
+    path("api/v1/", include("apps.content.urls")),
+    path("api/v1/", include("apps.consultations.urls")),
 ]
 handler404 = "apps.core.views.not_found"
 handler500 = "apps.core.views.server_error"

@@ -33,6 +33,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     )
     is_active = models.BooleanField("فعال", default=True)
     is_staff = models.BooleanField("دسترسی به مدیریت فنی", default=False)
+    # Part of the session hash: raising it signs the account out everywhere.
+    session_version = models.PositiveIntegerField(default=0, editable=False)
     date_joined = models.DateTimeField(
         "تاریخ عضویت", default=timezone.now, editable=False
     )
@@ -71,6 +73,16 @@ class User(AbstractBaseUser, PermissionsMixin):
     def roles(self):
         groups = {group.name for group in self.groups.all()}
         return [role for role in Role if role == Role.USER or role in groups]
+
+    def get_session_auth_hash(self):
+        return self._versioned(super().get_session_auth_hash())
+
+    def get_session_auth_fallback_hash(self):
+        for value in super().get_session_auth_fallback_hash():
+            yield self._versioned(value)
+
+    def _versioned(self, session_hash):
+        return f"{session_hash}.{self.session_version}"
 
     def get_full_name(self):
         return self.full_name
