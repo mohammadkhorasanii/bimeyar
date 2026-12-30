@@ -4,9 +4,10 @@ import { useState } from "react";
 import { useRedirectWhen } from "@/components/auth/use-redirect";
 import { ConsultationList } from "@/components/consultations/consultation-list";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { logout } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
-import { setSession } from "@/lib/session";
+import { isStaff, setSession } from "@/lib/session";
 
 export function AccountDetails() {
   const session = useRedirectWhen("anonymous", "/login");
@@ -52,6 +53,9 @@ export function AccountDetails() {
           <Detail label="ایمیل" value={email} />
           <Detail label="شماره موبایل" value={mobile} />
         </dl>
+        {isStaff(session.user) && (
+          <ButtonLink href="/admin">پنل مدیریت</ButtonLink>
+        )}
         <Button variant="outline" onClick={handleLogout}>
           خروج از حساب
         </Button>

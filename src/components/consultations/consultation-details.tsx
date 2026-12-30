@@ -1,15 +1,12 @@
 "use client";
 
-import { use, useCallback, type ReactNode } from "react";
+import { use, useCallback } from "react";
 import { useRedirectWhen } from "@/components/auth/use-redirect";
-import { getConsultation } from "@/lib/api/consultations";
+import { cancelConsultation, getConsultation } from "@/lib/api/consultations";
 import { useApiData } from "@/lib/api/use-api-data";
-import { getStatusText, methodLabels } from "@/lib/consultations";
-import { formatJalaliDateTime, formatToman } from "@/lib/format";
-import { CancelRequest } from "./cancel-request";
-import { StatusBadge } from "./status-badge";
-
-const applicantLabels = { individual: "شخص حقیقی", company: "شرکت یا کارگاه" };
+import { getStatusText } from "@/lib/consultations";
+import { ReasonAction } from "./reason-action";
+import { RequestOverview } from "./request-overview";
 
 export function ConsultationDetails({
   params,
@@ -21,9 +18,7 @@ export function ConsultationDetails({
 
   if (session.status === "unavailable") {
     return (
-      <p role="alert">
-        ارتباط با سرور برقرار نشد. کمی بعد صفحه را تازه کنید.
-      </p>
+      <p role="alert">ارتباط با سرور برقرار نشد. کمی بعد صفحه را تازه کنید.</p>
     );
   }
   if (session.status !== "signed_in") {
@@ -39,77 +34,26 @@ function Details({ id }: { id: string }) {
   if (error) return <p role="alert">{error.message}</p>;
   if (!data) return <p role="status">در حال بارگذاری…</p>;
 
-  const reason = data.rejection_reason ?? data.cancellation_reason;
   return (
     <div className="grid gap-8">
-      <div>
-        <StatusBadge status={data.status} />
-        <h1 className="mt-4 text-2xl leading-relaxed font-bold break-words text-navy-950">
-          <bdi>{data.subject}</bdi>
-        </h1>
-        <p role="status" className="mt-2">
-          {getStatusText(data.status).description}
-        </p>
-        {reason && (
-          <p className="mt-3 rounded-md bg-navy-50 p-4 break-words whitespace-pre-line">
-            <span className="font-semibold text-navy-950">توضیح: </span>
-            {reason}
-          </p>
-        )}
-      </div>
-
-      <dl className="grid gap-5 sm:grid-cols-2">
-        <Detail label="روش">{methodLabels[data.method]}</Detail>
-        {data.applicant_type && (
-          <Detail label="نوع متقاضی">
-            {applicantLabels[data.applicant_type]}
-          </Detail>
-        )}
-        <Detail label="هزینه">
-          {data.amount_rial === null
-            ? "هنوز اعلام نشده"
-            : formatToman(data.amount_rial)}
-        </Detail>
-        <Detail label="تاریخ ثبت">
-          {formatJalaliDateTime(data.created_at)}
-        </Detail>
-      </dl>
-
-      <section>
-        <h2 className="font-bold text-navy-950">شرح مسئله</h2>
-        <p className="mt-2 break-words whitespace-pre-line">
-          {data.description}
-        </p>
-      </section>
-
-      <section>
-        <h2 className="font-bold text-navy-950">روند درخواست</h2>
-        <ol className="mt-3 space-y-3 border-r-2 border-navy-200 pr-4">
-          {data.status_history.map((change) => (
-            <li key={change.changed_at}>
-              <span className="font-semibold text-navy-900">
-                {getStatusText(change.status).label}
-              </span>
-              <span className="block text-sm text-muted">
-                {formatJalaliDateTime(change.changed_at)}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
+      <RequestOverview
+        consultation={data}
+        statusDescription={getStatusText(data.status).description}
+      />
       {data.allowed_actions.includes("cancel") && (
-        <CancelRequest id={data.id} onCancelled={setData} />
+        <section className="border-t border-line pt-6">
+          <ReasonAction
+            label="لغو درخواست"
+            question="این درخواست لغو شود؟"
+            reasonLabel="دلیل لغو (اختیاری)"
+            hint="درخواست لغوشده دوباره فعال نمی‌شود، ولی می‌توانید درخواست تازه ثبت کنید."
+            confirmLabel="بله، لغو شود"
+            onConfirm={async (reason) =>
+              setData(await cancelConsultation(id, reason))
+            }
+          />
+        </section>
       )}
-    </div>
-  );
-}
-
-function Detail({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="font-semibold text-navy-950">{children}</dd>
     </div>
   );
 }

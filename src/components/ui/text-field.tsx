@@ -8,6 +8,9 @@ type TextFieldProps = Omit<ComponentProps<"input">, "id" | "className"> &
 type TextAreaProps = Omit<ComponentProps<"textarea">, "id" | "className"> &
   FieldProps;
 
+type SelectFieldProps = Omit<ComponentProps<"select">, "id" | "className"> &
+  FieldProps;
+
 const controlClassName =
   "w-full rounded-md border border-slate-500 bg-white px-4 text-ink aria-[invalid]:border-red-700";
 
@@ -16,6 +19,25 @@ export function TextField({ label, hint, error, ...props }: TextFieldProps) {
     <Field label={label} hint={hint} error={error}>
       {(control) => (
         <input
+          {...props}
+          {...control}
+          className={`${controlClassName} min-h-12`}
+        />
+      )}
+    </Field>
+  );
+}
+
+export function SelectField({
+  label,
+  hint,
+  error,
+  ...props
+}: SelectFieldProps) {
+  return (
+    <Field label={label} hint={hint} error={error}>
+      {(control) => (
+        <select
           {...props}
           {...control}
           className={`${controlClassName} min-h-12`}

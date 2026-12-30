@@ -57,3 +57,8 @@ export function useSession(): Session {
     () => LOADING,
   );
 }
+
+/** For display only, like the session itself. */
+export function isStaff(user: CurrentUser): boolean {
+  return user.roles.includes("consultant") || user.roles.includes("admin");
+}

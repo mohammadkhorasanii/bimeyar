@@ -1,3 +1,12 @@
+/** An amount typed in toman, with any digits and separators, or `null`. */
+export function parseToman(value: string): number | null {
+  const digits = toAsciiDigits(value).replace(/[\s,،٬.]/g, "");
+  const amount = Number(digits);
+  return /^\d+$/.test(digits) && amount > 0 && Number.isSafeInteger(amount * 10)
+    ? amount
+    : null;
+}
+
 /** Converts Persian (۰-۹) and Arabic (٠-٩) digits to ASCII. */
 export function toAsciiDigits(value: string): string {
   return value.replace(/[۰-۹٠-٩]/g, (digit) =>

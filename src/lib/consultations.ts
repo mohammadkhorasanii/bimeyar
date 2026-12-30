@@ -17,8 +17,7 @@ type StatusText = {
   description: string;
 };
 
-// The backend may add statuses before this site knows them.
-const statusTexts: Partial<Record<string, StatusText>> = {
+const statusTexts: Record<ConsultationStatus, StatusText> = {
   pending_review: {
     label: "در انتظار بررسی",
     description:
@@ -51,6 +50,13 @@ const statusTexts: Partial<Record<string, StatusText>> = {
   cancelled: { label: "لغو شده", description: "این درخواست لغو شده است." },
 };
 
-export function getStatusText(status: ConsultationStatus): StatusText {
-  return statusTexts[status] ?? { label: "نامشخص", description: "" };
+export const statusOptions = Object.entries(statusTexts).map(
+  ([value, { label }]) => ({ value, label }),
+);
+
+/** The backend may add statuses before this site knows them. */
+export function getStatusText(status: string): StatusText {
+  return status in statusTexts
+    ? statusTexts[status as ConsultationStatus]
+    : { label: "نامشخص", description: "" };
 }
