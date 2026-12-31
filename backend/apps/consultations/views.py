@@ -13,6 +13,7 @@ from apps.core.api import (
     validated,
     validated_query,
 )
+from apps.scheduling import booking
 
 from . import services
 from .models import Consultation, ConsultationMethod
@@ -108,6 +109,7 @@ class CancelConsultationView(APIView):
 
 
 def own_consultation(request, consultation_id):
+    booking.expire_holds()
     # Someone else's request looks the same as one that does not exist.
     return get_object_or_404(Consultation, id=consultation_id, client=request.user)
 
@@ -137,6 +139,7 @@ class AdminConsultationView(APIView):
         operation_id="admin_get_consultation", responses=AdminConsultationSerializer
     )
     def get(self, request, consultation_id):
+        booking.expire_holds()
         consultation = get_object_or_404(Consultation, id=consultation_id)
         return Response(AdminConsultationSerializer(consultation).data)
 

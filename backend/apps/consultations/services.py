@@ -9,15 +9,15 @@ from apps.accounts.services import matches_user
 from apps.core import audit
 from apps.core.exceptions import Conflict
 from apps.files.services import attach_to_consultation
+from apps.scheduling import booking
 
-from . import notices
-from .models import Consultation, ConsultationMethod, StatusChange
+from . import notices, transitions
+from .models import Consultation, ConsultationMethod
 
 Status = Consultation.Status
 
-# TODO: active consultations can be cancelled and completed too, once
-# appointments (phase B5) and refunds (phase B6) exist. Nothing can become
-# active before that.
+# TODO: active consultations can be cancelled and completed too, once payments
+# and refunds (phase B6) exist. Nothing can become active before that.
 _CANCELLABLE = [
     Status.PENDING_REVIEW,
     Status.UNDER_REVIEW,
@@ -33,7 +33,10 @@ _PRICEABLE = [
 
 
 def find_consultations(*, client=None, status=None, method=None, search=""):
-    consultations = Consultation.objects.select_related("client")
+    booking.expire_holds()
+    consultations = Consultation.objects.select_related("client").prefetch_related(
+        "appointments"
+    )
     if client:
         consultations = consultations.filter(client=client)
     else:
@@ -54,7 +57,14 @@ def find_consultations(*, client=None, status=None, method=None, search=""):
 
 def allowed_actions(consultation):
     """What the client can do now. Later phases add their own actions."""
-    return ["cancel"] if consultation.status in _CANCELLABLE else []
+    actions = []
+    if consultation.status == Status.AWAITING_APPOINTMENT:
+        actions.append("select_slot")
+    if consultation.status == Status.AWAITING_PAYMENT and consultation.appointment:
+        actions.append("release_slot")
+    if consultation.status in _CANCELLABLE:
+        actions.append("cancel")
+    return actions
 
 
 @transaction.atomic
@@ -65,7 +75,7 @@ def create_consultation(client, *, method, file_ids=(), **details):
         client=client, method_id=method, **details
     )
     attach_to_consultation(consultation, file_ids)
-    _add_history(consultation, client)
+    transitions.add_history(consultation, client)
     notices.created(consultation)
     return consultation
 
@@ -102,7 +112,7 @@ def reject(consultation, *, actor, reason):
 @transaction.atomic
 def set_price(consultation, *, actor, amount_rial):
     # TODO: refuse with `price_locked` once a payment exists (phase B6).
-    consultation = _lock(consultation, _PRICEABLE)
+    consultation = transitions.lock(consultation, _PRICEABLE)
     old_amount = consultation.amount_rial
     consultation.amount_rial = amount_rial
     if consultation.status == Status.AWAITING_PRICE:
@@ -110,7 +120,7 @@ def set_price(consultation, *, actor, amount_rial):
         next_status = (
             Status.AWAITING_PAYMENT if online else Status.AWAITING_APPOINTMENT
         )
-        _change_status(consultation, next_status, actor)
+        transitions.change_status(consultation, next_status, actor)
     else:
         consultation.save()
     audit.record(
@@ -123,8 +133,11 @@ def set_price(consultation, *, actor, amount_rial):
 
 @transaction.atomic
 def cancel_by_client(consultation, *, reason=""):
-    consultation = _lock(consultation, _CANCELLABLE)
-    _change_status(consultation, Status.CANCELLED, consultation.client, reason)
+    consultation = transitions.lock(consultation, _CANCELLABLE)
+    booking.cancel_hold(consultation, consultation.client)
+    transitions.change_status(
+        consultation, Status.CANCELLED, consultation.client, reason
+    )
     notices.cancelled_by_client(consultation)
     return consultation
 
@@ -134,6 +147,7 @@ def cancel_by_staff(consultation, *, actor, reason):
     consultation = _decide(
         consultation, _CANCELLABLE, Status.CANCELLED, actor, "cancelled", reason
     )
+    booking.cancel_hold(consultation, actor)
     notices.cancelled_by_staff(consultation)
     return consultation
 
@@ -150,35 +164,8 @@ def update_method(method, *, actor, **changes):
 @transaction.atomic
 def _decide(consultation, allowed, status, actor, verb=None, reason=""):
     """Change the status on behalf of a consultant or an admin."""
-    consultation = _lock(consultation, allowed)
-    _change_status(consultation, status, actor, reason)
+    consultation = transitions.lock(consultation, allowed)
+    transitions.change_status(consultation, status, actor, reason)
     if verb:
         audit.record(actor, f"consultation.{verb}", consultation)
     return consultation
-
-
-def _lock(consultation, allowed_statuses):
-    consultation = Consultation.objects.select_for_update(of=["self"]).get(
-        pk=consultation.pk
-    )
-    if consultation.status not in allowed_statuses:
-        raise Conflict(
-            "invalid_status",
-            "وضعیت درخواست تغییر کرده است. صفحه را تازه کنید.",
-        )
-    return consultation
-
-
-def _change_status(consultation, status, actor, reason=""):
-    consultation.status = status
-    consultation.save()
-    _add_history(consultation, actor, reason)
-
-
-def _add_history(consultation, actor, reason=""):
-    StatusChange.objects.create(
-        consultation=consultation,
-        status=consultation.status,
-        changed_by=actor,
-        reason=reason,
-    )

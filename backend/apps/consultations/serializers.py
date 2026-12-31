@@ -5,6 +5,7 @@ from rest_framework import serializers
 from apps.accounts.serializers import AdminUserSerializer
 from apps.core.api import PageQuerySerializer
 from apps.files.serializers import FileSerializer
+from apps.scheduling.serializers import AppointmentSerializer
 
 from . import services
 from .models import Consultation, ConsultationMethod, StatusChange
@@ -92,8 +93,7 @@ class StatusChangeSerializer(serializers.ModelSerializer):
 
 class ConsultationSummarySerializer(serializers.ModelSerializer):
     method = serializers.ChoiceField(choices=MethodID.choices, source="method_id")
-    # Null until appointments exist (phase B5).
-    appointment = serializers.JSONField(read_only=True, default=None)
+    appointment = AppointmentSerializer(read_only=True, allow_null=True)
 
     class Meta:
         model = Consultation
