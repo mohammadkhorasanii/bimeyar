@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.accounts",
     "apps.content",
+    "apps.files",
     "apps.consultations",
 ]
 
@@ -82,6 +83,8 @@ SESSION_COOKIE_AGE = 60 * 60 * 24 * 14
 PRIVILEGED_SESSION_AGE = 60 * 60 * 12
 
 EMAIL_TIMEOUT = 10
+# Address of the Next.js site, for links in emails.
+SITE_URL = env("SITE_URL", default="http://localhost:3000").rstrip("/")
 
 # Datetimes are stored in UTC and converted to Tehran time for calculations
 # and display.
@@ -91,6 +94,28 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "django-static/"
+
+# Uploaded documents. No URL leads here: only the API reads this directory.
+PRIVATE_FILES_ROOT = env.path(
+    "PRIVATE_FILES_ROOT", default=str(BASE_DIR / "private_files")
+)
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+    },
+    "private": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {
+            "location": str(PRIVATE_FILES_ROOT),
+            "file_permissions_mode": 0o600,
+            "directory_permissions_mode": 0o700,
+        },
+    },
+}
+MAX_FILE_BYTES = 10 * 1024 * 1024
+# How long an uploaded file may stay without being used.
+UNUSED_FILE_HOURS = 24
 
 REST_FRAMEWORK = {
     # Endpoints are private unless a view explicitly opts out.
@@ -109,6 +134,7 @@ REST_FRAMEWORK = {
         "otp_ip": "60/hour",
         "password_change": "10/hour",
         "consultation_create": "10/hour",
+        "file_upload": "30/hour",
     },
     # Trust no X-Forwarded-For header unless a proxy is configured.
     "NUM_PROXIES": 0,

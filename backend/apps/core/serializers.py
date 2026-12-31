@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import AuditLog
+from .models import AuditLog, Notification
 
 
 class HealthSerializer(serializers.Serializer):
@@ -20,6 +20,23 @@ class AuditLogSerializer(serializers.ModelSerializer):
             "target_type",
             "target_id",
             "details",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+
+class NotificationSerializer(serializers.ModelSerializer):
+    is_read = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = Notification
+        fields = [
+            "id",
+            "kind",
+            "title",
+            "body",
+            "consultation_id",
+            "is_read",
             "created_at",
         ]
         read_only_fields = fields

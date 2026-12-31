@@ -17,10 +17,13 @@ OPERATIONS = [
 def fields(document, content):
     if not content:
         return None
-    schema = content["application/json"]["schema"]
+    ((media_type, body),) = content.items()
+    if media_type == "application/octet-stream":
+        return media_type
+    schema = body["schema"]
     if schema.get("type") == "array":
-        return "array", _names(document, schema["items"])
-    return _names(document, schema)
+        return media_type, "array", _names(document, schema["items"])
+    return media_type, _names(document, schema)
 
 
 def _names(document, schema):
