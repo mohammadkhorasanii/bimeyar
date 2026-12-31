@@ -1,4 +1,5 @@
 import type { components } from "./api/schema";
+import { formatTime } from "./format";
 
 type Schemas = components["schemas"];
 export type ConsultationMethodId = Schemas["ConsultationMethodId"];
@@ -35,12 +36,12 @@ const statusTexts: Record<ConsultationStatus, StatusText> = {
     label: "پذیرفته شده، در انتظار تعیین هزینه",
     description: "درخواست پذیرفته شد. هزینه مشاوره به‌زودی اعلام می‌شود.",
   },
-  // TODO: name the next step once booking (B5) and payment (B6) exist.
   awaiting_appointment: {
     label: "در انتظار انتخاب زمان",
     description:
-      "هزینه مشاوره اعلام شد. انتخاب زمان هنوز در سایت فعال نشده است.",
+      "هزینه مشاوره اعلام شد. زمان مناسب خود را از تقویم پایین انتخاب کنید.",
   },
+  // TODO: name the next step once payment (B6) exists.
   awaiting_payment: {
     label: "در انتظار پرداخت",
     description: "هزینه مشاوره اعلام شد. پرداخت هنوز در سایت فعال نشده است.",
@@ -59,4 +60,16 @@ export function getStatusText(status: string): StatusText {
   return status in statusTexts
     ? statusTexts[status as ConsultationStatus]
     : { label: "نامشخص", description: "" };
+}
+
+/** Tells the client what comes next. */
+export function describeNextStep({
+  status,
+  appointment,
+}: Schemas["ConsultationSummary"]): string {
+  if (status === "awaiting_payment" && appointment?.hold_expires_at) {
+    const deadline = formatTime(appointment.hold_expires_at);
+    return `این زمان تا ساعت ${deadline} برای شما نگه داشته می‌شود و اگر تا آن موقع پرداخت نشود، آزاد می‌شود. پرداخت هنوز در سایت فعال نشده است.`;
+  }
+  return getStatusText(status).description;
 }

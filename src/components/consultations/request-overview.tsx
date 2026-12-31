@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { FileList } from "@/components/files/file-list";
 import type { Consultation } from "@/lib/api/consultations";
+import { appointmentStatusLabels, formatAppointment } from "@/lib/appointments";
 import { getStatusText, methodLabels } from "@/lib/consultations";
 import { formatJalaliDateTime, formatToman } from "@/lib/format";
 import { StatusBadge } from "./status-badge";
@@ -54,6 +55,21 @@ export function RequestOverview({
             ? "هنوز اعلام نشده"
             : formatToman(consultation.amount_rial)}
         </Detail>
+        {consultation.appointment && (
+          <Detail
+            label={`زمان نوبت (${appointmentStatusLabels[consultation.appointment.status]})`}
+          >
+            {formatAppointment(consultation.appointment)}
+          </Detail>
+        )}
+        {consultation.appointment?.location && (
+          <Detail label="مکان">
+            {consultation.appointment.location.title}
+            <span className="block font-normal whitespace-pre-line">
+              {consultation.appointment.location.address}
+            </span>
+          </Detail>
+        )}
         <Detail label="تاریخ ثبت">
           {formatJalaliDateTime(consultation.created_at)}
         </Detail>

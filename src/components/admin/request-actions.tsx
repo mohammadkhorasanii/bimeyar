@@ -29,6 +29,7 @@ export function RequestActions({ consultation, onChange }: ActionProps) {
   const { id, status } = consultation;
   const canCancel = consultation.allowed_actions.includes("cancel");
 
+  if (status === "active") return <p>این مشاوره فعال است.</p>;
   if (!canCancel) return <p>این درخواست بسته شده است.</p>;
 
   return (

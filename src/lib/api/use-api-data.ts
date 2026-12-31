@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { setSession } from "../session";
 import { ApiError } from "./client";
 
@@ -45,13 +45,14 @@ export function useApiData<T>(load: () => Promise<T>) {
   const setData = (data: T) => setState({ data, error: null });
 
   /** Reads again after a change, showing the old data in the meantime. */
-  async function reload() {
+  const reload = useCallback(async () => {
     try {
-      setData(await load());
+      const data = await load();
+      setState({ data, error: null });
     } catch (error) {
       setState({ data: null, error: handleFailure(error) });
     }
-  }
+  }, [load]);
 
   return { ...state, setData, reload };
 }

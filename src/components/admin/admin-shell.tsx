@@ -13,7 +13,9 @@ const NOTIFICATIONS = "/admin/notifications";
 const items = [
   { href: "/admin", label: "کارهای امروز" },
   { href: "/admin/requests", label: "درخواست‌ها" },
+  { href: "/admin/appointments", label: "نوبت‌ها" },
   { href: NOTIFICATIONS, label: "اعلان‌ها" },
+  { href: "/admin/schedule", label: "تقویم کاری", isAdminOnly: true },
   { href: "/admin/users", label: "کاربران", isAdminOnly: true },
   { href: "/admin/content", label: "محتوای سایت", isAdminOnly: true },
 ];

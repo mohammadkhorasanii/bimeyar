@@ -4,8 +4,9 @@ import { use, useCallback } from "react";
 import { useRedirectWhen } from "@/components/auth/use-redirect";
 import { cancelConsultation, getConsultation } from "@/lib/api/consultations";
 import { useApiData } from "@/lib/api/use-api-data";
-import { getStatusText } from "@/lib/consultations";
+import { describeNextStep } from "@/lib/consultations";
 import { ConfirmAction } from "@/components/ui/confirm-action";
+import { AppointmentSection } from "@/components/scheduling/appointment-section";
 import { RequestOverview } from "./request-overview";
 
 export function ConsultationDetails({
@@ -29,7 +30,7 @@ export function ConsultationDetails({
 
 function Details({ id }: { id: string }) {
   const load = useCallback(() => getConsultation(id), [id]);
-  const { data, error, setData } = useApiData(load);
+  const { data, error, setData, reload } = useApiData(load);
 
   if (error) return <p role="alert">{error.message}</p>;
   if (!data) return <p role="status">در حال بارگذاری…</p>;
@@ -38,8 +39,9 @@ function Details({ id }: { id: string }) {
     <div className="grid gap-8">
       <RequestOverview
         consultation={data}
-        statusDescription={getStatusText(data.status).description}
+        statusDescription={describeNextStep(data)}
       />
+      <AppointmentSection consultation={data} onChange={reload} />
       {data.allowed_actions.includes("cancel") && (
         <section className="border-t border-line pt-6">
           <ConfirmAction

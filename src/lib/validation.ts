@@ -7,6 +7,17 @@ export function parseToman(value: string): number | null {
     : null;
 }
 
+/** A whole number typed with any digits, or `null` outside the limits. */
+export function parseInteger(
+  value: string,
+  min: number,
+  max: number,
+): number | null {
+  const digits = toAsciiDigits(value).trim();
+  const number = Number(digits);
+  return /^\d+$/.test(digits) && number >= min && number <= max ? number : null;
+}
+
 /** Converts Persian (۰-۹) and Arabic (٠-٩) digits to ASCII. */
 export function toAsciiDigits(value: string): string {
   return value.replace(/[۰-۹٠-٩]/g, (digit) =>

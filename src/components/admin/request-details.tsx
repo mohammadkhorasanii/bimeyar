@@ -7,6 +7,7 @@ import {
 } from "@/components/consultations/request-overview";
 import { getAnyConsultation } from "@/lib/api/admin";
 import { useApiData } from "@/lib/api/use-api-data";
+import { AppointmentActions } from "./appointment-actions";
 import { RequestActions } from "./request-actions";
 
 export function RequestDetails({
@@ -16,7 +17,7 @@ export function RequestDetails({
 }) {
   const { id } = use(params);
   const load = useCallback(() => getAnyConsultation(id), [id]);
-  const { data, error, setData } = useApiData(load);
+  const { data, error, setData, reload } = useApiData(load);
 
   if (error) return <p role="alert">{error.message}</p>;
   if (!data) return <p role="status">در حال بارگذاری…</p>;
@@ -55,6 +56,12 @@ export function RequestDetails({
           consultation={data}
           onChange={setData}
         />
+        {data.appointment?.status === "confirmed" && (
+          <AppointmentActions
+            appointment={data.appointment}
+            onChange={reload}
+          />
+        )}
       </section>
     </div>
   );

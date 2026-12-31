@@ -35,3 +35,19 @@ export function formatFileSize(bytes: number): string {
     ? `${formatNumber(Math.round(megabytes * 10) / 10)} مگابایت`
     : `${formatNumber(Math.ceil(bytes / 1024))} کیلوبایت`;
 }
+
+const tehranTime = new Intl.DateTimeFormat("fa-IR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "Asia/Tehran",
+});
+
+export function formatTime(iso: string): string {
+  return tehranTime.format(new Date(iso));
+}
+
+/** Shows the digits of a text such as «09:30» in Persian. */
+export function toPersianDigits(value: string): string {
+  return value.replace(/\d/g, (digit) => formatNumber(Number(digit)));
+}

@@ -35,5 +35,6 @@ npm run build
   `npx openapi-typescript@7 docs/api/openapi.yaml -o src/lib/api/schema.d.ts`
 - `src/lib/session.ts`: the signed-in user shown in the interface
 - `src/lib/format.ts`: Jalali date and Persian number formatting
+- `src/lib/jalali.ts`: Jalali months and days, for calendars
 
 The Vazirmatn font is bundled under the SIL Open Font License (`src/app/fonts/OFL.txt`).
