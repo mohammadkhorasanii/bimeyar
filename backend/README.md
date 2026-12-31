@@ -69,6 +69,7 @@ pytest
 - `apps/accounts`: users, roles, registration, login and password reset
 - `apps/content`: site details, services, questions and articles
 - `apps/consultations`: consultation methods, requests, review and price
+- `apps/scheduling`: working hours, free times and appointments
 - `apps/files`: upload and download of private files
 - `apps/core`: service health, notifications, audit log, error format,
   CSRF-protected session authentication, request ids and background email
@@ -83,6 +84,9 @@ Install `requirements/production.txt` and set the production variables listed in
 sessions, which can hold the name and mobile number of abandoned registrations. Also run
 `python manage.py delete_unused_files` daily to delete uploads that were never
 attached to anything.
+
+Run `python manage.py expire_holds` every 5 minutes. It tells clients that their time
+to pay has run out; the time itself becomes free without it.
 
 Uploaded files are in `private_files/` during development and in
 `PRIVATE_FILES_ROOT` in production. No web server may serve that directory, and the

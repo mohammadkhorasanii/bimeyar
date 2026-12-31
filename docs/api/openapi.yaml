@@ -646,7 +646,7 @@ paths:
         - scheduling
       summary: زمان‌های آزاد
       description: |-
-        فقط پس از پذیرش و تعیین قیمت.
+        فقط پس از پذیرش و تعیین قیمت، تا وقتی زمانی انتخاب نشده است.
 
         خطاهای 409: `invalid_status`.
       parameters:
@@ -1790,7 +1790,7 @@ paths:
       x-roles:
         - consultant
         - admin
-      description: 'نقش لازم: `consultant` یا `admin`.'
+      description: 'حداقل فاصله تا شروع نوبت (`min_notice_minutes`) در اینجا اعمال نمی‌شود. نقش لازم: `consultant` یا `admin`.'
       parameters:
         - name: appointment_id
           in: path
@@ -2083,7 +2083,7 @@ paths:
       x-roles:
         - consultant
         - admin
-      description: 'نقش لازم: `consultant` یا `admin`.'
+      description: 'فقط تاریخ‌های امروز به بعد. نقش لازم: `consultant` یا `admin`.'
       parameters:
         - name: scheduled_method
           in: path
@@ -2191,7 +2191,7 @@ paths:
       x-roles:
         - consultant
         - admin
-      description: 'نقش لازم: `consultant` یا `admin`.'
+      description: 'بازه‌های تمام‌شده برنمی‌گردند. نقش لازم: `consultant` یا `admin`.'
       parameters:
         - name: scheduled_method
           in: path

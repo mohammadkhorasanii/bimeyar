@@ -96,6 +96,15 @@ class Consultation(models.Model):
     def __str__(self):
         return self.subject
 
+    @property
+    def appointment(self):
+        """The one that counts: neither cancelled nor expired."""
+        # Not a query of its own, so that lists can prefetch the appointments.
+        for appointment in self.appointments.all():
+            if appointment.status in ("held", "confirmed", "completed"):
+                return appointment
+        return None
+
 
 class StatusChange(models.Model):
     """Every status a consultation has had, including the first one."""
@@ -106,8 +115,9 @@ class StatusChange(models.Model):
     status = models.CharField(max_length=20, choices=Consultation.Status)
     # Shown to the client.
     reason = models.CharField(max_length=1000, blank=True)
+    # Null when nobody acted, as when the time to pay ran out.
     changed_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name="+"
     )
     changed_at = models.DateTimeField(default=timezone.now)
 

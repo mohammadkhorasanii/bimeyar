@@ -147,6 +147,7 @@ def test_review_accept_and_price(client_api, consultant_api, data, status):
     assert response.status_code == 200
     assert response.json()["client"]["email"] == "client@example.com"
     seen = client_api.get(f"{URL}{consultation['id']}/").json()
+    assert seen["allowed_actions"][-1] == "cancel"
     assert (seen["status"], seen["amount_rial"]) == (status, 5_000_000)
     assert [item["status"] for item in seen["status_history"]] == [
         "pending_review",
@@ -271,8 +272,9 @@ def test_staff_list_query_count(
     for _ in range(5):
         create(client_api)
 
-    # Session, user, roles of the user, count, page and roles of the clients.
-    with django_assert_max_num_queries(6):
+    # Session, user, roles of the user, overdue holds, count, page, appointments
+    # and roles of the clients.
+    with django_assert_max_num_queries(8):
         consultant_api.get(ADMIN_URL)
 
 

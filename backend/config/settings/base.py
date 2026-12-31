@@ -21,6 +21,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
     "rest_framework",
     "drf_spectacular",
     "apps.core",
@@ -28,6 +29,7 @@ INSTALLED_APPS = [
     "apps.content",
     "apps.files",
     "apps.consultations",
+    "apps.scheduling",
 ]
 
 MIDDLEWARE = [
@@ -135,6 +137,7 @@ REST_FRAMEWORK = {
         "password_change": "10/hour",
         "consultation_create": "10/hour",
         "file_upload": "30/hour",
+        "slot_selection": "20/hour",
     },
     # Trust no X-Forwarded-For header unless a proxy is configured.
     "NUM_PROXIES": 0,

@@ -4,6 +4,8 @@ from apps.accounts.models import Role, User
 from apps.core.models import Notification
 from apps.core.notifications import notify
 
+Kind = Notification.Kind
+
 
 def created(consultation):
     _to_consultants(
@@ -46,19 +48,44 @@ def cancelled_by_staff(consultation):
     )
 
 
+def hold_expired(consultation):
+    _to_client(
+        consultation,
+        "مهلت پرداخت تمام شد",
+        "زمان انتخاب‌شده آزاد شد. زمان دیگری انتخاب کنید",
+        kind=Kind.APPOINTMENT,
+        by_email=False,
+    )
+
+
+def rescheduled(consultation):
+    _to_both(consultation, "زمان نوبت تغییر کرد", "زمان تازه را در صفحه درخواست ببینید")
+
+
+def location_set(consultation):
+    _to_both(consultation, "مکان نوبت ثبت شد", "نشانی را در صفحه درخواست ببینید")
+
+
+def _to_both(consultation, title, text):
+    _to_client(consultation, title, text, kind=Kind.APPOINTMENT)
+    _to_consultants(consultation, title, text, kind=Kind.APPOINTMENT)
+
+
 def _to_client(consultation, title, text, **options):
     _notify(consultation, [consultation.client], "/account", title, text, **options)
 
 
-def _to_consultants(consultation, title, text):
+def _to_consultants(consultation, title, text, **options):
     consultants = User.objects.filter(groups__name=Role.CONSULTANT, is_active=True)
-    _notify(consultation, consultants, "/admin", title, text)
+    _notify(consultation, consultants, "/admin", title, text, **options)
 
 
-def _notify(consultation, recipients, area, title, text, **options):
+def _notify(
+    consultation, recipients, area, title, text, kind=Kind.CONSULTATION, **options
+):
     notify(
         recipients,
-        kind=Notification.Kind.CONSULTATION,
+        kind=kind,
         title=title,
         body=f"{text}: «{consultation.subject}»",
         path=f"{area}/requests/{consultation.pk}",
