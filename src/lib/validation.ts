@@ -23,3 +23,19 @@ export function isIranianMobile(value: string): boolean {
   const digits = toAsciiDigits(value).replace(/[\s-]/g, "");
   return /^(0|\+98|0098)9\d{9}$/.test(digits);
 }
+
+export function readText(form: FormData, name: string): string {
+  return String(form.get(name) ?? "").trim();
+}
+
+/** An error for each of the named fields that is empty. */
+export function requireFields(
+  form: FormData,
+  names: string[],
+): Record<string, string> {
+  return Object.fromEntries(
+    names
+      .filter((name) => !readText(form, name))
+      .map((name) => [name, "این قسمت را پر کنید."]),
+  );
+}

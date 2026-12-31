@@ -34,7 +34,7 @@ export function useForm(
   function showErrors(form: HTMLFormElement, nextErrors: FieldErrors) {
     setErrors(nextErrors);
     const firstInvalid = Object.keys(nextErrors)[0];
-    form.querySelector<HTMLInputElement>(`[name=${firstInvalid}]`)?.focus();
+    form.querySelector<HTMLInputElement>(`[name="${firstInvalid}"]`)?.focus();
   }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {

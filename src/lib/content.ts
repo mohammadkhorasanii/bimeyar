@@ -9,7 +9,7 @@ type Schemas = components["schemas"];
  * through `LiveContent`, which handles loading and a backend that is down.
  */
 
-async function getPublic<T>(path: string): Promise<T> {
+async function getPublic<T>(path: string, isOptional = false): Promise<T> {
   "use cache";
   cacheLife("minutes");
 
@@ -18,6 +18,8 @@ async function getPublic<T>(path: string): Promise<T> {
     headers: { "X-Forwarded-Proto": "https" },
     signal: AbortSignal.timeout(5000),
   });
+  // Only for a `T` that includes `null`.
+  if (isOptional && response.status === 404) return null as T;
   if (!response.ok) throw new Error(`GET ${path} answered ${response.status}`);
   return response.json();
 }
@@ -33,3 +35,10 @@ export const getFaqs = () => getPublic<Schemas["Faq"][]>("faqs/");
 
 export const getArticles = (limit = 100) =>
   getPublic<Schemas["ArticleSummaryPage"]>(`articles/?page_size=${limit}`);
+
+/** `null` when there is no published article with this slug. */
+export async function getArticle(slug: string) {
+  return /^[a-z0-9-]{1,100}$/.test(slug)
+    ? getPublic<Schemas["Article"] | null>(`articles/${slug}/`, true)
+    : null;
+}

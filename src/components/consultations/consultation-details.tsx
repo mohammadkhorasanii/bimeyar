@@ -5,7 +5,7 @@ import { useRedirectWhen } from "@/components/auth/use-redirect";
 import { cancelConsultation, getConsultation } from "@/lib/api/consultations";
 import { useApiData } from "@/lib/api/use-api-data";
 import { getStatusText } from "@/lib/consultations";
-import { ReasonAction } from "./reason-action";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { RequestOverview } from "./request-overview";
 
 export function ConsultationDetails({
@@ -42,7 +42,7 @@ function Details({ id }: { id: string }) {
       />
       {data.allowed_actions.includes("cancel") && (
         <section className="border-t border-line pt-6">
-          <ReasonAction
+          <ConfirmAction
             label="لغو درخواست"
             question="این درخواست لغو شود؟"
             reasonLabel="دلیل لغو (اختیاری)"

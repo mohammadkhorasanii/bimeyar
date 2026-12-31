@@ -4,11 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { SkipLink } from "@/components/layout/skip-link";
+import { useSession } from "@/lib/session";
 import { siteConfig } from "@/lib/site-config";
 
 const items = [
   { href: "/admin", label: "کارهای امروز" },
   { href: "/admin/requests", label: "درخواست‌ها" },
+  { href: "/admin/users", label: "کاربران", isAdminOnly: true },
+  { href: "/admin/content", label: "محتوای سایت", isAdminOnly: true },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -53,24 +56,32 @@ function CurrentNav() {
 }
 
 function Nav({ pathname }: { pathname: string | null }) {
+  const session = useSession();
+  const isAdmin =
+    session.status === "signed_in" && session.user.roles.includes("admin");
+
   return (
     <nav aria-label="منوی پنل">
-      <ul className="flex gap-2 lg:flex-col">
-        {items.map(({ href, label }) => {
-          const isCurrent =
-            href === "/admin" ? pathname === href : pathname?.startsWith(href);
-          return (
-            <li key={href}>
-              <Link
-                href={href}
-                aria-current={isCurrent ? "page" : undefined}
-                className="block rounded-md px-4 py-2 font-medium hover:bg-white/10 hover:text-white aria-[current]:bg-white aria-[current]:text-navy-950"
-              >
-                {label}
-              </Link>
-            </li>
-          );
-        })}
+      <ul className="flex flex-wrap gap-2 lg:flex-col">
+        {items
+          .filter((item) => isAdmin || !item.isAdminOnly)
+          .map(({ href, label }) => {
+            const isCurrent =
+              href === "/admin"
+                ? pathname === href
+                : pathname?.startsWith(href);
+            return (
+              <li key={href}>
+                <Link
+                  href={href}
+                  aria-current={isCurrent ? "page" : undefined}
+                  className="block rounded-md px-4 py-2 font-medium hover:bg-white/10 hover:text-white aria-[current]:bg-white aria-[current]:text-navy-950"
+                >
+                  {label}
+                </Link>
+              </li>
+            );
+          })}
       </ul>
     </nav>
   );

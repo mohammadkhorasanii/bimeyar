@@ -33,3 +33,19 @@ export const setConsultationPrice = (id: string, amountRial: number) =>
 
 export const cancelAnyConsultation = (id: string, reason: string) =>
   request<AdminConsultation>("POST", path(id, "cancel/"), { reason });
+
+export type AdminUser = Schemas["AdminUser"];
+
+export const listUsers = (query: Record<string, string>) =>
+  request<Schemas["AdminUserPage"]>(
+    "GET",
+    `admin/users/?${new URLSearchParams(query)}`,
+  );
+
+export const getUser = (id: string) =>
+  request<AdminUser>("GET", `admin/users/${encodeURIComponent(id)}/`);
+
+export const updateUser = (
+  id: number,
+  changes: Schemas["AdminUpdateUserRequest"],
+) => request<AdminUser>("PATCH", `admin/users/${id}/`, changes);

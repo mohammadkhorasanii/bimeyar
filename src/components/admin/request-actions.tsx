@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { FormFeedback } from "@/components/auth/form-feedback";
 import { useForm, type FieldErrors } from "@/components/auth/use-form";
-import { ReasonAction } from "@/components/consultations/reason-action";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { TextField } from "@/components/ui/text-field";
 import {
   acceptConsultation,
@@ -39,7 +39,7 @@ export function RequestActions({ consultation, onChange }: ActionProps) {
         <p className="text-muted">بررسی و تعیین هزینه با مشاور است.</p>
       )}
       {isConsultant && status === "under_review" && (
-        <ReasonAction
+        <ConfirmAction
           label="رد درخواست"
           question="این درخواست رد شود؟"
           reasonLabel="دلیل رد"
@@ -52,7 +52,7 @@ export function RequestActions({ consultation, onChange }: ActionProps) {
         />
       )}
       <div className="grid border-t border-line pt-5">
-        <ReasonAction
+        <ConfirmAction
           label="لغو درخواست"
           question="این درخواست لغو شود؟"
           reasonLabel="دلیل لغو"

@@ -61,6 +61,39 @@ export function TextArea({ label, hint, error, ...props }: TextAreaProps) {
   );
 }
 
+export function Checkbox({
+  label,
+  hint,
+  ...props
+}: Omit<ComponentProps<"input">, "id" | "className" | "type"> & {
+  label: string;
+  hint?: string;
+}) {
+  const id = useId();
+
+  return (
+    <div className="flex gap-3">
+      <input
+        {...props}
+        id={id}
+        type="checkbox"
+        aria-describedby={hint && `${id}-hint`}
+        className="mt-1.5 size-5 shrink-0 accent-navy-800"
+      />
+      <div>
+        <label htmlFor={id} className="font-semibold text-navy-950">
+          {label}
+        </label>
+        {hint && (
+          <p id={`${id}-hint`} className="text-sm text-muted">
+            {hint}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Field({
   label,
   hint,

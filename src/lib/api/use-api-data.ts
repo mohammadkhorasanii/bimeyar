@@ -4,6 +4,15 @@ import { useEffect, useState } from "react";
 import { setSession } from "../session";
 import { ApiError } from "./client";
 
+/** Returns the error unless it ends the session. */
+function handleFailure(error: unknown): ApiError | null {
+  if (!(error instanceof ApiError)) throw error;
+  if (error.code !== "not_authenticated") return error;
+  // The page then sends the visitor to the login form.
+  setSession({ status: "anonymous" });
+  return null;
+}
+
 type State<T> = { data: T | null; error: ApiError | null };
 
 const EMPTY = { data: null, error: null };
@@ -23,13 +32,8 @@ export function useApiData<T>(load: () => Promise<T>) {
         if (isCurrent) setState({ data, error: null });
       },
       (error: unknown) => {
-        if (!(error instanceof ApiError)) throw error;
-        // The page then sends the visitor to the login form.
-        if (error.code === "not_authenticated") {
-          setSession({ status: "anonymous" });
-        } else if (isCurrent) {
-          setState({ data: null, error });
-        }
+        const failure = handleFailure(error);
+        if (failure && isCurrent) setState({ data: null, error: failure });
       },
     );
     return () => {
@@ -39,5 +43,15 @@ export function useApiData<T>(load: () => Promise<T>) {
   }, [load]);
 
   const setData = (data: T) => setState({ data, error: null });
-  return { ...state, setData };
+
+  /** Reads again after a change, showing the old data in the meantime. */
+  async function reload() {
+    try {
+      setData(await load());
+    } catch (error) {
+      setState({ data: null, error: handleFailure(error) });
+    }
+  }
+
+  return { ...state, setData, reload };
 }

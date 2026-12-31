@@ -10,7 +10,13 @@ import { isStaff } from "@/lib/session";
  * backend checks the role on every request. Around the pages, in the layout, it
  * would keep Next.js from rendering them ahead of time.
  */
-export function StaffOnly({ children }: { children: ReactNode }) {
+export function StaffOnly({
+  isAdminOnly = false,
+  children,
+}: {
+  isAdminOnly?: boolean;
+  children: ReactNode;
+}) {
   const session = useRedirectWhen("anonymous", "/login");
   const { status } = session;
 
@@ -27,10 +33,17 @@ export function StaffOnly({ children }: { children: ReactNode }) {
   if (session.status !== "signed_in") {
     return <p role="status">در حال بارگذاری…</p>;
   }
-  if (!isStaff(session.user)) {
+  const isAllowed = isAdminOnly
+    ? session.user.roles.includes("admin")
+    : isStaff(session.user);
+  if (!isAllowed) {
     return (
       <div className="grid justify-items-start gap-5">
-        <p role="alert">این بخش فقط برای مدیر و مشاور است.</p>
+        <p role="alert">
+          {isAdminOnly
+            ? "این بخش فقط برای مدیر است."
+            : "این بخش فقط برای مدیر و مشاور است."}
+        </p>
         <ButtonLink href="/account">رفتن به حساب من</ButtonLink>
       </div>
     );

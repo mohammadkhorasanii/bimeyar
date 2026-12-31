@@ -6,23 +6,24 @@ import { useForm, type FieldErrors } from "@/components/auth/use-form";
 import { Button } from "@/components/ui/button";
 import { TextArea } from "@/components/ui/text-field";
 
-type ReasonActionProps = {
+type ConfirmActionProps = {
   /** Text of the button that opens the form. */
   label: string;
   question: string;
-  reasonLabel: string;
+  /** Asks for a reason when set. */
+  reasonLabel?: string;
   hint: string;
   confirmLabel: string;
   isReasonRequired?: boolean;
   onConfirm: (reason: string) => Promise<void>;
 };
 
-/** A button for a final decision, which asks for a reason and confirmation. */
-export function ReasonAction(props: ReasonActionProps) {
+/** A button for an important decision, which asks for confirmation. */
+export function ConfirmAction(props: ConfirmActionProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   return isOpen ? (
-    <ReasonForm {...props} onClose={() => setIsOpen(false)} />
+    <ConfirmForm {...props} onClose={() => setIsOpen(false)} />
   ) : (
     <Button variant="outline" onClick={() => setIsOpen(true)}>
       {props.label}
@@ -30,7 +31,7 @@ export function ReasonAction(props: ReasonActionProps) {
   );
 }
 
-function ReasonForm({
+function ConfirmForm({
   question,
   reasonLabel,
   hint,
@@ -38,7 +39,7 @@ function ReasonForm({
   isReasonRequired = false,
   onConfirm,
   onClose,
-}: ReasonActionProps & { onClose: () => void }) {
+}: ConfirmActionProps & { onClose: () => void }) {
   const { formRef, errors, handleSubmit, ...feedback } = useForm(
     (form) => {
       const errors: FieldErrors = {};
@@ -59,18 +60,22 @@ function ReasonForm({
       className="grid w-full gap-4"
     >
       <h2 className="font-bold text-navy-950">{question}</h2>
-      <TextArea
-        label={reasonLabel}
-        name="reason"
-        rows={3}
-        maxLength={1000}
-        required={isReasonRequired}
-        autoFocus
-        hint={hint}
-        error={errors.reason}
-      />
+      {reasonLabel ? (
+        <TextArea
+          label={reasonLabel}
+          name="reason"
+          rows={3}
+          maxLength={1000}
+          required={isReasonRequired}
+          autoFocus
+          hint={hint}
+          error={errors.reason}
+        />
+      ) : (
+        <p>{hint}</p>
+      )}
       <FormFeedback {...feedback}>{confirmLabel}</FormFeedback>
-      <Button variant="outline" onClick={onClose}>
+      <Button variant="outline" autoFocus={!reasonLabel} onClick={onClose}>
         انصراف
       </Button>
     </form>
