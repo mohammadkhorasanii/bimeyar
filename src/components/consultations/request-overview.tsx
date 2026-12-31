@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { FileList } from "@/components/files/file-list";
 import type { Consultation } from "@/lib/api/consultations";
 import { getStatusText, methodLabels } from "@/lib/consultations";
 import { formatJalaliDateTime, formatToman } from "@/lib/format";
@@ -64,6 +65,13 @@ export function RequestOverview({
           {consultation.description}
         </p>
       </section>
+
+      {consultation.files.length > 0 && (
+        <section>
+          <h2 className="mb-2 font-bold text-navy-950">مدارک</h2>
+          <FileList files={consultation.files} />
+        </section>
+      )}
 
       <section>
         <h2 className="font-bold text-navy-950">روند درخواست</h2>

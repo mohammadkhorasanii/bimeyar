@@ -30,7 +30,7 @@ npm run build
 - `src/components/ui`: generic building blocks
 - `src/components/layout`: header, navigation, footer
 - `src/components/sections`: content sections shared between pages
-- `src/lib/content.ts`: the only source of public content, to be backed by the API
+- `src/lib/content.ts`: reads the public content from the API
 - `src/lib/api`: calls to the backend. After a change to `docs/api/openapi.yaml`, run
   `npx openapi-typescript@7 docs/api/openapi.yaml -o src/lib/api/schema.d.ts`
 - `src/lib/session.ts`: the signed-in user shown in the interface

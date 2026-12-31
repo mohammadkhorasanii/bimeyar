@@ -4,12 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { SkipLink } from "@/components/layout/skip-link";
+import { UnreadBadge } from "@/components/notifications/unread-badge";
 import { useSession } from "@/lib/session";
 import { siteConfig } from "@/lib/site-config";
+
+const NOTIFICATIONS = "/admin/notifications";
 
 const items = [
   { href: "/admin", label: "کارهای امروز" },
   { href: "/admin/requests", label: "درخواست‌ها" },
+  { href: NOTIFICATIONS, label: "اعلان‌ها" },
   { href: "/admin/users", label: "کاربران", isAdminOnly: true },
   { href: "/admin/content", label: "محتوای سایت", isAdminOnly: true },
 ];
@@ -78,6 +82,7 @@ function Nav({ pathname }: { pathname: string | null }) {
                   className="block rounded-md px-4 py-2 font-medium hover:bg-white/10 hover:text-white aria-[current]:bg-white aria-[current]:text-navy-950"
                 >
                   {label}
+                  {href === NOTIFICATIONS && <UnreadBadge />}
                 </Link>
               </li>
             );

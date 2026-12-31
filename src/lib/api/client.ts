@@ -1,6 +1,6 @@
 import type { components } from "./schema";
 
-const BASE_PATH = "/api/v1/";
+export const BASE_PATH = "/api/v1/";
 const UNAVAILABLE = "ارتباط با سرور برقرار نشد. کمی بعد دوباره تلاش کنید.";
 
 type ErrorBody = components["schemas"]["Error"]["error"];
@@ -28,8 +28,7 @@ export async function request<T = void>(
 ): Promise<T> {
   const headers: HeadersInit = {};
   if (method !== "GET") {
-    if (!readCsrfToken()) await send("auth/csrf/", { method: "GET" });
-    headers["X-CSRFToken"] = readCsrfToken();
+    headers["X-CSRFToken"] = await getCsrfToken();
   }
   if (body !== undefined) headers["Content-Type"] = "application/json";
 
@@ -50,12 +49,21 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   }
   if (response.ok) return response;
 
-  // A proxy in front of a stopped backend does not answer in our format.
-  const body = await response.json().catch(() => null);
-  throw new ApiError(
-    body?.error,
-    Number(response.headers.get("Retry-After")) || null,
+  throw readApiError(
+    await response.json().catch(() => null),
+    response.headers.get("Retry-After"),
   );
+}
+
+/** `body` is not in our format when a proxy answers for a stopped backend. */
+export function readApiError(body: unknown, retryAfter: string | null) {
+  const { error } = (body ?? {}) as { error?: ErrorBody };
+  return new ApiError(error, Number(retryAfter) || null);
+}
+
+export async function getCsrfToken(): Promise<string> {
+  if (!readCsrfToken()) await send("auth/csrf/", { method: "GET" });
+  return readCsrfToken();
 }
 
 /** Read every time because the backend replaces the token at login. */

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRedirectWhen } from "@/components/auth/use-redirect";
 import { ConsultationList } from "@/components/consultations/consultation-list";
+import { UnreadBadge } from "@/components/notifications/unread-badge";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { logout } from "@/lib/api/auth";
@@ -53,6 +54,10 @@ export function AccountDetails() {
           <Detail label="ایمیل" value={email} />
           <Detail label="شماره موبایل" value={mobile} />
         </dl>
+        <ButtonLink href="/account/notifications" variant="outline">
+          اعلان‌ها
+          <UnreadBadge />
+        </ButtonLink>
         {isStaff(session.user) && (
           <ButtonLink href="/admin">پنل مدیریت</ButtonLink>
         )}

@@ -28,3 +28,10 @@ export function formatToman(amountRial: number): string {
 export function formatNumber(value: number): string {
   return persianNumber.format(value);
 }
+
+export function formatFileSize(bytes: number): string {
+  const megabytes = bytes / 1024 / 1024;
+  return megabytes >= 1
+    ? `${formatNumber(Math.round(megabytes * 10) / 10)} مگابایت`
+    : `${formatNumber(Math.ceil(bytes / 1024))} کیلوبایت`;
+}

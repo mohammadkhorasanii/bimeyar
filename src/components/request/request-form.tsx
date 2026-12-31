@@ -5,6 +5,8 @@ import { useEffect } from "react";
 import { FormFeedback } from "@/components/auth/form-feedback";
 import { useForm, type FieldErrors } from "@/components/auth/use-form";
 import { setReturnPath } from "@/components/auth/use-redirect";
+import { FilePicker } from "@/components/files/file-picker";
+import { MAX_FILES, useUploads } from "@/components/files/use-uploads";
 import { ButtonLink } from "@/components/ui/button-link";
 import { TextArea, TextField } from "@/components/ui/text-field";
 import { createConsultation } from "@/lib/api/consultations";
@@ -30,9 +32,7 @@ export function RequestForm({ method }: { method: ConsultationMethodId }) {
   }
   if (session.status === "unavailable") {
     return (
-      <p role="alert">
-        ارتباط با سرور برقرار نشد. کمی بعد صفحه را تازه کنید.
-      </p>
+      <p role="alert">ارتباط با سرور برقرار نشد. کمی بعد صفحه را تازه کنید.</p>
     );
   }
   if (session.status === "anonymous") {
@@ -73,6 +73,7 @@ function Fields({
 }) {
   const asksApplicantType = method !== "online";
   const router = useRouter();
+  const { uploads, add, remove } = useUploads();
 
   function validate(form: FormData): FieldErrors {
     const errors: FieldErrors = {};
@@ -84,6 +85,13 @@ function Fields({
     }
     if (!String(form.get("description") ?? "").trim()) {
       errors.description = "شرح مسئله را وارد کنید.";
+    }
+    if (uploads.length > MAX_FILES) {
+      errors.files = "حداکثر ۱۰ فایل بفرستید. بقیه را حذف کنید.";
+    } else if (uploads.some(({ error }) => error)) {
+      errors.files = "فایل‌هایی را که خطا دارند حذف کنید.";
+    } else if (uploads.some(({ fileId }) => !fileId)) {
+      errors.files = "تا پایان بارگذاری فایل‌ها صبر کنید.";
     }
     return errors;
   }
@@ -99,6 +107,7 @@ function Fields({
         applicant_type: type?.value,
         subject: String(form.get("subject")),
         description: String(form.get("description")),
+        file_ids: uploads.flatMap(({ fileId }) => fileId ?? []),
       });
       // Replaces the form, so that going back does not lead to it again.
       router.replace(`/account/requests/${id}`);
@@ -160,6 +169,12 @@ function Fields({
         required
         hint="آنچه پیش آمده و پرسش خود را بنویسید."
         error={errors.description}
+      />
+      <FilePicker
+        uploads={uploads}
+        onAdd={add}
+        onRemove={remove}
+        error={errors.files}
       />
       {method === "phone" && (
         <p className="text-muted">
