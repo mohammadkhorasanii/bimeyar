@@ -8,7 +8,9 @@ from django.db.models import Q
 from apps.accounts.services import matches_user
 from apps.core import audit
 from apps.core.exceptions import Conflict
+from apps.files.services import attach_to_consultation
 
+from . import notices
 from .models import Consultation, ConsultationMethod, StatusChange
 
 Status = Consultation.Status
@@ -59,13 +61,12 @@ def allowed_actions(consultation):
 def create_consultation(client, *, method, file_ids=(), **details):
     if not ConsultationMethod.objects.filter(id=method, is_enabled=True).exists():
         raise Conflict("method_disabled", "این روش مشاوره موقتاً در دسترس نیست.")
-    if file_ids:
-        # TODO: attach uploaded files once they exist (phase B4).
-        raise Conflict("file_not_usable", "فایل انتخاب‌شده قابل استفاده نیست.")
     consultation = Consultation.objects.create(
         client=client, method_id=method, **details
     )
+    attach_to_consultation(consultation, file_ids)
     _add_history(consultation, client)
+    notices.created(consultation)
     return consultation
 
 
@@ -75,14 +76,18 @@ def start_review(consultation, *, actor):
     )
 
 
+@transaction.atomic
 def accept(consultation, *, actor):
-    return _decide(
+    consultation = _decide(
         consultation, [Status.UNDER_REVIEW], Status.AWAITING_PRICE, actor, "accepted"
     )
+    notices.accepted(consultation)
+    return consultation
 
 
+@transaction.atomic
 def reject(consultation, *, actor, reason):
-    return _decide(
+    consultation = _decide(
         consultation,
         [Status.UNDER_REVIEW],
         Status.REJECTED,
@@ -90,6 +95,8 @@ def reject(consultation, *, actor, reason):
         "rejected",
         reason,
     )
+    notices.rejected(consultation)
+    return consultation
 
 
 @transaction.atomic
@@ -109,6 +116,8 @@ def set_price(consultation, *, actor, amount_rial):
     audit.record(
         actor, "consultation.priced", consultation, old=old_amount, new=amount_rial
     )
+    if amount_rial != old_amount:
+        notices.priced(consultation, is_change=old_amount is not None)
     return consultation
 
 
@@ -116,13 +125,17 @@ def set_price(consultation, *, actor, amount_rial):
 def cancel_by_client(consultation, *, reason=""):
     consultation = _lock(consultation, _CANCELLABLE)
     _change_status(consultation, Status.CANCELLED, consultation.client, reason)
+    notices.cancelled_by_client(consultation)
     return consultation
 
 
+@transaction.atomic
 def cancel_by_staff(consultation, *, actor, reason):
-    return _decide(
+    consultation = _decide(
         consultation, _CANCELLABLE, Status.CANCELLED, actor, "cancelled", reason
     )
+    notices.cancelled_by_staff(consultation)
+    return consultation
 
 
 @transaction.atomic

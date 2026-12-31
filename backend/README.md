@@ -53,7 +53,7 @@ out and in again after changing groups there.
 - http://localhost:8000/api/v1/docs/ shows the implemented API (development only)
 - http://localhost:8000/django-admin/ is for technical administration
 
-Verification codes are not sent in development: the email, including the code, is
+Emails are not sent in development: each one, including its verification code, is
 printed in the `runserver` terminal.
 
 ## Tests
@@ -69,8 +69,9 @@ pytest
 - `apps/accounts`: users, roles, registration, login and password reset
 - `apps/content`: site details, services, questions and articles
 - `apps/consultations`: consultation methods, requests, review and price
-- `apps/core`: service health, audit log, error format, CSRF-protected session authentication,
-  request ids and background email
+- `apps/files`: upload and download of private files
+- `apps/core`: service health, notifications, audit log, error format,
+  CSRF-protected session authentication, request ids and background email
 
 The API contract is `../docs/api/openapi.yaml`. The tests fail when the code or a
 response differs from it.
@@ -79,7 +80,13 @@ response differs from it.
 
 Install `requirements/production.txt` and set the production variables listed in
 `.env.example`. Run `python manage.py clearsessions` daily to delete expired
-sessions, which can hold the name and mobile number of abandoned registrations.
+sessions, which can hold the name and mobile number of abandoned registrations. Also run
+`python manage.py delete_unused_files` daily to delete uploads that were never
+attached to anything.
+
+Uploaded files are in `private_files/` during development and in
+`PRIVATE_FILES_ROOT` in production. No web server may serve that directory, and the
+backups must include it. The proxy should refuse bodies over 11 MB.
 
 Production must run behind a proxy that overwrites `X-Forwarded-Proto`, appends the
 client address to `X-Forwarded-For` (login limits depend on it) and

@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from apps.accounts.serializers import AdminUserSerializer
 from apps.core.api import PageQuerySerializer
+from apps.files.serializers import FileSerializer
 
 from . import services
 from .models import Consultation, ConsultationMethod, StatusChange
@@ -110,10 +111,8 @@ class ConsultationSummarySerializer(serializers.ModelSerializer):
 
 
 class ConsultationSerializer(ConsultationSummarySerializer):
-    # Empty until files (B4), payments (B6) and chat (B7) exist.
-    files = serializers.ListField(
-        child=serializers.JSONField(), read_only=True, default=list
-    )
+    files = FileSerializer(many=True, read_only=True)
+    # Null until payments (B6) and chat (B7) exist.
     payment = serializers.JSONField(read_only=True, default=None)
     conversation_id = serializers.UUIDField(read_only=True, default=None)
     rejection_reason = serializers.SerializerMethodField()

@@ -6,11 +6,14 @@ import yaml
 from django.conf import settings
 from django.contrib.auth.models import Group
 from django.core.cache import cache
+from django.core.files.storage import FileSystemStorage
+from django.core.files.uploadedfile import SimpleUploadedFile
 from jsonschema import Draft202012Validator
 from rest_framework.test import APIClient
 
 from apps.accounts.models import Role, User
 from apps.core import mail
+from apps.files.models import File
 
 PASSWORD = "correct-horse-battery"
 
@@ -47,6 +50,9 @@ class Contract:
         content = self.resolve(responses[status]).get("content")
         if content is None:
             assert not response.content
+            return
+        if "application/json" not in content:
+            assert response.headers["Content-Type"] in content
             return
         schema = content["application/json"]["schema"]
         body = response.json()
@@ -101,6 +107,12 @@ class ContractClient(APIClient):
 
     def post(self, path, data=None, **kwargs):
         return super().post(path, data or {}, format="json", **kwargs)
+
+    def upload(self, content, name="scan.png", purpose="document"):
+        file = SimpleUploadedFile(name, content)
+        return super().post(
+            "/api/v1/files/", {"file": file, "purpose": purpose}, format="multipart"
+        )
 
     def patch(self, path, data=None, **kwargs):
         return super().patch(path, data or {}, format="json", **kwargs)
@@ -182,3 +194,11 @@ def send_mail_immediately(monkeypatch):
             function(*args)
 
     monkeypatch.setattr(mail, "_executor", Immediate())
+
+
+@pytest.fixture(autouse=True)
+def private_files(tmp_path, monkeypatch):
+    """Keep uploaded files out of the project."""
+    storage = FileSystemStorage(location=tmp_path / "files")
+    monkeypatch.setattr(File._meta.get_field("content"), "storage", storage)
+    return tmp_path / "files"
