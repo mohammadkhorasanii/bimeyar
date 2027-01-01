@@ -57,6 +57,17 @@ def test_create_requires_login(api, db):
     assert not Consultation.objects.exists()
 
 
+@pytest.mark.django_db
+@pytest.mark.parametrize("role", ["consultant_api", "admin_api"])
+def test_staff_cannot_create(role, request):
+    client = request.getfixturevalue(role)
+    response = client.post(URL, ONLINE)
+    assert response.status_code == 403
+    assert error_code(response) == "permission_denied"
+    assert not Consultation.objects.exists()
+    assert client.get(URL).status_code == 200
+
+
 @pytest.mark.parametrize(
     ("change", "field"),
     [

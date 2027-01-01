@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import Role
-from apps.accounts.permissions import has_role
+from apps.accounts.permissions import HasNoStaffRole, has_role
 from apps.core.api import (
     PublicView,
     page_of,
@@ -57,6 +57,12 @@ class AdminMethodView(APIView):
 
 
 class ConsultationListView(APIView):
+    def get_permissions(self):
+        permissions = super().get_permissions()
+        if self.request.method == "POST":
+            permissions.append(HasNoStaffRole())
+        return permissions
+
     def get_throttles(self):
         return [CreateConsultationThrottle()] if self.request.method == "POST" else []
 
