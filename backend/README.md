@@ -70,12 +70,16 @@ pytest
 - `apps/content`: site details, services, questions and articles
 - `apps/consultations`: consultation methods, requests, review and price
 - `apps/scheduling`: working hours, free times and appointments
+- `apps/payments`: payments by card transfer, receipts and refunds
 - `apps/files`: upload and download of private files
 - `apps/core`: service health, notifications, audit log, error format,
   CSRF-protected session authentication, request ids and background email
 
 The API contract is `../docs/api/openapi.yaml`. The tests fail when the code or a
 response differs from it.
+
+No payment is possible until an admin enters the destination card with
+`PUT /api/v1/admin/payment-settings/`. The project contains no card number.
 
 ## Production
 
@@ -91,6 +95,9 @@ to pay has run out; the time itself becomes free without it.
 Uploaded files are in `private_files/` during development and in
 `PRIVATE_FILES_ROOT` in production. No web server may serve that directory, and the
 backups must include it. The proxy should refuse bodies over 11 MB.
+
+`DATA_ENCRYPTION_KEYS` encrypts the bank accounts of refunds. Keep a copy of it apart
+from the server and the backups: losing it makes those accounts unreadable.
 
 Production must run behind a proxy that overwrites `X-Forwarded-Proto`, appends the
 client address to `X-Forwarded-For` (login limits depend on it) and

@@ -1,9 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
-from importlib import import_module
 
 import pytest
-from django.apps import apps
 from django.core import mail
 from django.core.management import call_command
 from django.db import IntegrityError, connection
@@ -11,7 +9,7 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.accounts.tests.helpers import error_code
-from apps.consultations.models import Consultation, ConsultationMethod
+from apps.consultations.models import Consultation
 from apps.core.exceptions import Conflict
 from apps.core.models import AuditLog, Notification
 from apps.scheduling import booking
@@ -68,7 +66,7 @@ def test_select(client_api, request_):
     consultation = seen(client_api, request_)
     assert consultation["status"] == "awaiting_payment"
     assert consultation["appointment"] == appointment
-    assert consultation["allowed_actions"] == ["release_slot", "cancel"]
+    assert consultation["allowed_actions"] == ["pay", "release_slot", "cancel"]
     listed = client_api.get(CONSULTATIONS).json()["results"][0]
     assert listed["appointment"] == appointment
 
@@ -138,7 +136,7 @@ def test_online_payment_has_nothing_to_release(client_api):
         amount_rial=1,
     )
     assert release(client_api, consultation).status_code == 409
-    assert seen(client_api, consultation)["allowed_actions"] == ["cancel"]
+    assert seen(client_api, consultation)["allowed_actions"] == ["pay", "cancel"]
 
 
 def test_hold_runs_out(client_api, signed_in, request_):
@@ -346,18 +344,6 @@ def in_parallel(function, items):
 
     with ThreadPoolExecutor(8) as pool:
         return list(pool.map(run, items))
-
-
-@pytest.fixture
-def seeded(transactional_db):
-    """An earlier transactional test may have emptied the seeded tables."""
-    if not ConsultationMethod.objects.exists():
-        import_module("apps.consultations.migrations.0002_methods").create_methods(
-            apps, None
-        )
-        import_module("apps.scheduling.migrations.0002_schedules").create_schedules(
-            apps, None
-        )
 
 
 def test_parallel_selections_give_the_time_to_one(seeded):

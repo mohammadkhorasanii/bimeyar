@@ -197,6 +197,16 @@ class SetPriceView(ConsultantActionView):
         return self.perform(services.set_price, consultation_id, **data)
 
 
+class CompleteConsultationView(ConsultantActionView):
+    @extend_schema(
+        operation_id="complete_consultation",
+        request=None,
+        responses=AdminConsultationSerializer,
+    )
+    def post(self, request, consultation_id):
+        return self.perform(services.complete, consultation_id)
+
+
 class AdminCancelConsultationView(ConsultantActionView):
     permission_classes = [has_role(Role.CONSULTANT, Role.ADMIN)]
 

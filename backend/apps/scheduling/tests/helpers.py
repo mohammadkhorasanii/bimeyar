@@ -38,7 +38,7 @@ def priced(client, method="phone"):
     return Consultation.objects.create(
         client=client,
         method_id=method,
-        applicant_type="individual",
+        applicant_type=None if method == "online" else "individual",
         subject="مستمری",
         description="شرح محرمانه",
         status="awaiting_appointment",
@@ -47,7 +47,7 @@ def priced(client, method="phone"):
 
 
 def confirmed(client, starts_at, method="phone"):
-    # Only a payment confirms an appointment, which phase B6 adds.
+    # Skips the payment, which the tests of payments cover.
     consultation = priced(client, method)
     Consultation.objects.filter(pk=consultation.pk).update(status="active")
     return Appointment.objects.create(

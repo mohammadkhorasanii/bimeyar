@@ -62,26 +62,37 @@ def upload(owner, *, purpose, content):
 def can_download(user, file):
     if file.owner_id == user.pk:
         return True
+    if hasattr(file, "receipt"):
+        # Money is the business of admins.
+        return Role.ADMIN in user.roles
     is_staff = {Role.CONSULTANT, Role.ADMIN} & set(user.roles)
     return bool(is_staff) and file.consultation_id is not None
 
 
 def attach_to_consultation(consultation, file_ids):
     """Call it in the transaction that creates the consultation."""
-    ids = set(file_ids)
-    # The lock keeps a file from being attached twice or deleted meanwhile.
-    files = File.objects.select_for_update().filter(
-        id__in=ids,
-        owner=consultation.client,
-        purpose=File.Purpose.DOCUMENT,
-        consultation=None,
+    files = lock_unused(
+        file_ids, owner=consultation.client, purpose=File.Purpose.DOCUMENT
     )
+    for file in files:
+        file.consultation = consultation
+    File.objects.bulk_update(files, ["consultation"])
+
+
+def lock_unused(file_ids, *, owner, purpose):
+    """The files, which nothing else can use or delete until the commit."""
+    ids = set(file_ids)
+    locked = File.objects.select_for_update().filter(
+        id__in=ids, owner=owner, purpose=purpose
+    )
+    # Another request may have used one of them before the lock.
+    files = File.objects.unused().filter(id__in=[file.pk for file in locked])
     if len(files) != len(ids):
         raise Conflict(
             "file_not_usable",
             "یکی از فایل‌ها دیگر در دسترس نیست. آن را دوباره بارگذاری کنید.",
         )
-    files.update(consultation=consultation)
+    return list(files)
 
 
 def delete_expired():
@@ -89,9 +100,9 @@ def delete_expired():
     count = 0
     for file_id in list(File.objects.expired().values_list("id", flat=True)):
         with transaction.atomic():
-            # Skips a file that was attached in the meantime.
-            file = File.objects.select_for_update().expired().filter(id=file_id).first()
-            if file is None:
+            file = File.objects.select_for_update().filter(id=file_id).first()
+            # Skips a file that was used in the meantime.
+            if not File.objects.expired().filter(id=file_id).exists():
                 continue
             storage, path = file.content.storage, file.content.name
             file.delete()
