@@ -110,7 +110,11 @@ function ConsultantStep({ consultation, onChange }: ActionProps) {
       <ConfirmAction
         label="پایان مشاوره"
         question="پایان این مشاوره ثبت شود؟"
-        hint="پس از آن مشاوره دوباره فعال نمی‌شود."
+        hint={
+          consultation.conversation_id
+            ? "گفت‌وگو بسته می‌شود و فقط سابقه آن می‌ماند. مشاوره دوباره فعال نمی‌شود."
+            : "پس از آن مشاوره دوباره فعال نمی‌شود."
+        }
         confirmLabel="بله، پایان یافت"
         onConfirm={async () => onChange(await completeConsultation(id))}
       />

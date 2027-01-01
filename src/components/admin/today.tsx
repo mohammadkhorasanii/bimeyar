@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { ConsultationItems } from "@/components/consultations/consultation-items";
 import { listAllConsultations } from "@/lib/api/admin";
+import { listConversations } from "@/lib/api/conversations";
 import { listAllRefunds, listReceipts } from "@/lib/api/payments";
 import { useApiData } from "@/lib/api/use-api-data";
 import { formatNumber } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { Panel, PanelStatus } from "./admin-panel";
+import { ConversationItems } from "./conversation-list";
 
 const list = (status: string) =>
   listAllConsultations({ status, page_size: "5" });
@@ -33,12 +35,12 @@ const groups = [
 
 export function Today() {
   const session = useSession();
-  const isAdmin =
-    session.status === "signed_in" && session.user.roles.includes("admin");
+  const roles = session.status === "signed_in" ? session.user.roles : [];
 
   return (
     <div className="grid gap-6">
-      {isAdmin && <MoneyTasks />}
+      {roles.includes("admin") && <MoneyTasks />}
+      {roles.includes("consultant") && <OpenConversations />}
       {groups.map((group) => (
         <Group key={group.status} {...group} />
       ))}
@@ -94,6 +96,38 @@ function MoneyTask({ label, href, load }: (typeof moneyTasks)[number]) {
         <PanelStatus error={error} />
       )}
     </li>
+  );
+}
+
+const loadConversations = () => listConversations(true, 1, 5);
+
+function OpenConversations() {
+  const { data, error } = useApiData(loadConversations);
+
+  return (
+    <Panel>
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+        <h2 className="text-lg font-bold text-navy-950">
+          گفت‌وگوهای باز
+          {data && ` (${formatNumber(data.count)})`}
+        </h2>
+        {data && data.count > data.results.length && (
+          <Link
+            href="/admin/conversations"
+            className="font-semibold text-navy-800 underline underline-offset-4"
+          >
+            دیدن همه
+          </Link>
+        )}
+      </div>
+      {!data ? (
+        <PanelStatus error={error} />
+      ) : data.count === 0 ? (
+        <p className="text-muted">موردی در این بخش نیست.</p>
+      ) : (
+        <ConversationItems items={data.results} />
+      )}
+    </Panel>
   );
 }
 

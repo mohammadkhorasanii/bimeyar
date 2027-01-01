@@ -45,27 +45,9 @@ export function FilePicker({
         onChange={handleChange}
       />
       {uploads.length > 0 && (
-        <ul className="mb-4 divide-y divide-line border-y border-line">
-          {uploads.map((upload) => (
-            <li
-              key={upload.key}
-              className="flex items-center justify-between gap-4 py-3"
-            >
-              <div className="min-w-0 flex-1 break-words">
-                <bdi>{upload.name}</bdi>
-                <UploadStatus upload={upload} />
-              </div>
-              <button
-                type="button"
-                onClick={() => onRemove(upload.key)}
-                className="min-h-10 shrink-0 font-semibold text-navy-800 underline underline-offset-4 hover:text-navy-950"
-              >
-                حذف
-                <span className="sr-only"> {upload.name}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="mb-4">
+          <UploadList uploads={uploads} onRemove={onRemove} />
+        </div>
       )}
       <Button
         variant="outline"
@@ -78,6 +60,41 @@ export function FilePicker({
         {error}
       </p>
     </div>
+  );
+}
+
+/** The chosen files and how far their upload is. */
+export function UploadList({
+  uploads,
+  onRemove,
+}: {
+  uploads: Upload[];
+  onRemove: (key: number) => void;
+}) {
+  if (uploads.length === 0) return null;
+
+  return (
+    <ul className="divide-y divide-line border-y border-line">
+      {uploads.map((upload) => (
+        <li
+          key={upload.key}
+          className="flex items-center justify-between gap-4 py-3"
+        >
+          <div className="min-w-0 flex-1 break-words">
+            <bdi>{upload.name}</bdi>
+            <UploadStatus upload={upload} />
+          </div>
+          <button
+            type="button"
+            onClick={() => onRemove(upload.key)}
+            className="min-h-10 shrink-0 font-semibold text-navy-800 underline underline-offset-4 hover:text-navy-950"
+          >
+            حذف
+            <span className="sr-only"> {upload.name}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 

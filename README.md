@@ -33,6 +33,8 @@ npm run build
 - `src/lib/content.ts`: reads the public content from the API
 - `src/lib/api`: calls to the backend. After a change to `docs/api/openapi.yaml`, run
   `npx openapi-typescript@7 docs/api/openapi.yaml -o src/lib/api/schema.d.ts`
+- `src/lib/chat.ts`: an open conversation. Open the site at `localhost`: the browser then
+  connects to the WebSocket of Django on port 8000, elsewhere to `/ws/` on the same host
 - `src/lib/session.ts`: the signed-in user shown in the interface
 - `src/lib/format.ts`: Jalali date and Persian number formatting
 - `src/lib/jalali.ts`: Jalali months and days, for calendars

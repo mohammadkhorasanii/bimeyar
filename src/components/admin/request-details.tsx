@@ -6,6 +6,7 @@ import {
   Detail,
   RequestOverview,
 } from "@/components/consultations/request-overview";
+import { ButtonLink } from "@/components/ui/button-link";
 import { getAnyConsultation, type AdminConsultation } from "@/lib/api/admin";
 import { useApiData } from "@/lib/api/use-api-data";
 import { useSession } from "@/lib/session";
@@ -23,8 +24,8 @@ export function RequestDetails({
   const { data, error, setData, reload } = useApiData(load);
 
   const session = useSession();
-  const isAdmin =
-    session.status === "signed_in" && session.user.roles.includes("admin");
+  const roles = session.status === "signed_in" ? session.user.roles : [];
+  const isAdmin = roles.includes("admin");
 
   if (error) return <p role="alert">{error.message}</p>;
   if (!data) return <p role="status">در حال بارگذاری…</p>;
@@ -59,6 +60,14 @@ export function RequestDetails({
         <h2 className="mb-4 text-lg font-bold text-navy-950">مرحله بعد</h2>
         {isAdmin && data.payment && (
           <PaymentStep consultation={data} onChange={reload} />
+        )}
+        {/* An admin without the role of consultant cannot read it. */}
+        {roles.includes("consultant") && data.conversation_id && (
+          <div className="mb-5 grid">
+            <ButtonLink href={`/admin/conversations/${data.conversation_id}`}>
+              {data.status === "active" ? "گفت‌وگو با متقاضی" : "سابقه گفت‌وگو"}
+            </ButtonLink>
+          </div>
         )}
         <RequestActions
           // Closes the forms of the previous status.

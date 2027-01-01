@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/client";
-import { uploadFile } from "@/lib/api/files";
+import { uploadFile, type Purpose } from "@/lib/api/files";
 import { findFileProblem } from "./find-file-problem";
 
 export const MAX_FILES = 10;
@@ -19,10 +19,10 @@ export type Upload = {
 };
 
 /**
- * Uploads documents as soon as they are chosen, one after the other. A removed
+ * Uploads files as soon as they are chosen, one after the other. A removed
  * file needs no call: the backend deletes files that are never attached.
  */
-export function useUploads() {
+export function useUploads(purpose: Purpose = "document") {
   const [uploads, setUploads] = useState<Upload[]>([]);
   const nextKeyRef = useRef(0);
   const queueRef = useRef(Promise.resolve());
@@ -51,7 +51,7 @@ export function useUploads() {
     try {
       const { id } = await uploadFile(
         file,
-        "document",
+        purpose,
         (progress) => update(key, { progress }),
         aborter.signal,
       );
@@ -90,5 +90,8 @@ export function useUploads() {
     setUploads((all) => all.filter((upload) => upload.key !== key));
   }
 
-  return { uploads, add, remove };
+  /** Call it once the files are attached. */
+  const clear = () => setUploads([]);
+
+  return { uploads, add, remove, clear };
 }

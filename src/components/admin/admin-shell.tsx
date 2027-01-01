@@ -5,21 +5,23 @@ import { usePathname } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { SkipLink } from "@/components/layout/skip-link";
 import { UnreadBadge } from "@/components/notifications/unread-badge";
+import type { StaffRole } from "@/lib/roles";
 import { useSession } from "@/lib/session";
 import { siteConfig } from "@/lib/site-config";
 
 const NOTIFICATIONS = "/admin/notifications";
 
-const items = [
+const items: { href: string; label: string; role?: StaffRole }[] = [
   { href: "/admin", label: "کارهای امروز" },
   { href: "/admin/requests", label: "درخواست‌ها" },
   { href: "/admin/appointments", label: "نوبت‌ها" },
+  { href: "/admin/conversations", label: "گفت‌وگوها", role: "consultant" },
   { href: NOTIFICATIONS, label: "اعلان‌ها" },
-  { href: "/admin/schedule", label: "تقویم کاری", isAdminOnly: true },
-  { href: "/admin/payments", label: "پرداخت‌ها", isAdminOnly: true },
-  { href: "/admin/refunds", label: "بازپرداخت‌ها", isAdminOnly: true },
-  { href: "/admin/users", label: "کاربران", isAdminOnly: true },
-  { href: "/admin/content", label: "محتوای سایت", isAdminOnly: true },
+  { href: "/admin/schedule", label: "تقویم کاری", role: "admin" },
+  { href: "/admin/payments", label: "پرداخت‌ها", role: "admin" },
+  { href: "/admin/refunds", label: "بازپرداخت‌ها", role: "admin" },
+  { href: "/admin/users", label: "کاربران", role: "admin" },
+  { href: "/admin/content", label: "محتوای سایت", role: "admin" },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -65,14 +67,13 @@ function CurrentNav() {
 
 function Nav({ pathname }: { pathname: string | null }) {
   const session = useSession();
-  const isAdmin =
-    session.status === "signed_in" && session.user.roles.includes("admin");
+  const roles = session.status === "signed_in" ? session.user.roles : [];
 
   return (
     <nav aria-label="منوی پنل">
       <ul className="flex flex-wrap gap-2 lg:flex-col">
         {items
-          .filter((item) => isAdmin || !item.isAdminOnly)
+          .filter(({ role }) => !role || roles.includes(role))
           .map(({ href, label }) => {
             const isCurrent =
               href === "/admin"

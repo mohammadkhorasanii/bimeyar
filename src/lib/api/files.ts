@@ -3,7 +3,7 @@ import type { components } from "./schema";
 
 type Schemas = components["schemas"];
 export type UploadedFile = Schemas["File"];
-type Purpose = Schemas["FileUploadRequest"]["purpose"];
+export type Purpose = Schemas["FileUploadRequest"]["purpose"];
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const FILE_TYPES: UploadedFile["content_type"][] = [

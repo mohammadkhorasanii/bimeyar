@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/consultations";
 import { useApiData } from "@/lib/api/use-api-data";
 import { describeNextStep } from "@/lib/consultations";
+import { ButtonLink } from "@/components/ui/button-link";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { AppointmentSection } from "@/components/scheduling/appointment-section";
 import { PaymentSection } from "@/components/payments/payment-section";
@@ -47,6 +48,13 @@ function Details({ id }: { id: string }) {
         consultation={data}
         statusDescription={describeNextStep(data)}
       />
+      {data.conversation_id && (
+        <div>
+          <ButtonLink href={`/account/conversations/${data.conversation_id}`}>
+            {data.status === "active" ? "گفت‌وگو با مشاور" : "سابقه گفت‌وگو"}
+          </ButtonLink>
+        </div>
+      )}
       <PaymentSection consultation={data} onChange={reload} />
       <AppointmentSection consultation={data} onChange={reload} />
       {data.payment?.status === "confirmed" && isFinished(data) && (
