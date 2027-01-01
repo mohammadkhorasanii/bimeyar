@@ -543,7 +543,7 @@ paths:
       tags:
         - consultations
       summary: ثبت درخواست مشاوره
-      description: 'خطاهای 409: `method_disabled`، `file_not_usable`.'
+      description: 'فقط برای کاربر عادی. نقش‌های `consultant` و `admin` خطای 403 می‌گیرند. خطاهای 409: `method_disabled`، `file_not_usable`.'
       security:
         - session_cookie: []
           csrf_token: []
