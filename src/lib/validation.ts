@@ -50,3 +50,27 @@ export function requireFields(
       .map((name) => [name, "این قسمت را پر کنید."]),
   );
 }
+
+/** The characters of an account number, without separators. */
+export function compactAccountNumber(value: string): string {
+  return toAsciiDigits(value).replace(/[\s-]/g, "").toUpperCase();
+}
+
+/** Checks the 16 digits of a card, whose last one catches typos. */
+export function isCardNumber(value: string): boolean {
+  const number = compactAccountNumber(value);
+  if (!/^\d{16}$/.test(number)) return false;
+  const sum = Array.from(number, Number)
+    .map((digit, index) => (index % 2 ? digit : digit * 2))
+    .reduce((sum, value) => sum + (value > 9 ? value - 9 : value), 0);
+  return sum % 10 === 0;
+}
+
+/** Checks an Iranian IBAN: IR and 24 digits, of which two catch typos. */
+export function isIban(value: string): boolean {
+  const number = compactAccountNumber(value);
+  if (!/^IR\d{24}$/.test(number)) return false;
+  // The letters count as numbers: I is 18 and R is 27.
+  const digits = `${number.slice(4)}1827${number.slice(2, 4)}`;
+  return BigInt(digits) % BigInt(97) === BigInt(1);
+}

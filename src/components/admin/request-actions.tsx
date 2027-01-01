@@ -8,6 +8,7 @@ import { TextField } from "@/components/ui/text-field";
 import {
   acceptConsultation,
   cancelAnyConsultation,
+  completeConsultation,
   rejectConsultation,
   setConsultationPrice,
   startReview,
@@ -27,17 +28,29 @@ export function RequestActions({ consultation, onChange }: ActionProps) {
   const isConsultant =
     session.status === "signed_in" && session.user.roles.includes("consultant");
   const { id, status } = consultation;
-  const canCancel = consultation.allowed_actions.includes("cancel");
 
-  if (status === "active") return <p>این مشاوره فعال است.</p>;
-  if (!canCancel) return <p>این درخواست بسته شده است.</p>;
+  // `allowed_actions` is about the client, whose limits staff do not have.
+  if (["rejected", "cancelled", "completed"].includes(status)) {
+    return <p>این درخواست بسته شده است.</p>;
+  }
+  if (consultation.payment?.status === "under_review") {
+    return (
+      <p>
+        رسید پرداخت در انتظار بررسی مدیر است. تا آن زمان لغو درخواست ممکن نیست.
+      </p>
+    );
+  }
 
   return (
     <div className="grid gap-5">
       {isConsultant ? (
         <ConsultantStep consultation={consultation} onChange={onChange} />
       ) : (
-        <p className="text-muted">بررسی و تعیین هزینه با مشاور است.</p>
+        <p className="text-muted">
+          {status === "active"
+            ? "این مشاوره فعال است. پایان آن را مشاور ثبت می‌کند."
+            : "بررسی و تعیین هزینه با مشاور است."}
+        </p>
       )}
       {isConsultant && status === "under_review" && (
         <ConfirmAction
@@ -57,7 +70,11 @@ export function RequestActions({ consultation, onChange }: ActionProps) {
           label="لغو درخواست"
           question="این درخواست لغو شود؟"
           reasonLabel="دلیل لغو"
-          hint="متقاضی این متن را می‌بیند. درخواست لغوشده دوباره باز نمی‌شود."
+          hint={
+            consultation.payment?.status === "confirmed"
+              ? "متقاضی این متن را می‌بیند. چون هزینه پرداخت شده است، یک بازپرداخت هم ساخته می‌شود."
+              : "متقاضی این متن را می‌بیند. درخواست لغوشده دوباره باز نمی‌شود."
+          }
           confirmLabel="بله، لغو شود"
           isReasonRequired
           onConfirm={async (reason) =>
@@ -87,6 +104,20 @@ function ConsultantStep({ consultation, onChange }: ActionProps) {
         onConfirm={async () => onChange(await acceptConsultation(id))}
       />
     );
+  }
+  if (status === "active") {
+    return (
+      <ConfirmAction
+        label="پایان مشاوره"
+        question="پایان این مشاوره ثبت شود؟"
+        hint="پس از آن مشاوره دوباره فعال نمی‌شود."
+        confirmLabel="بله، پایان یافت"
+        onConfirm={async () => onChange(await completeConsultation(id))}
+      />
+    );
+  }
+  if (consultation.payment) {
+    return <p>پرداخت شروع شده است و هزینه دیگر تغییر نمی‌کند.</p>;
   }
   return <PriceForm consultation={consultation} onChange={onChange} />;
 }

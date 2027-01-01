@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { ConsultationItems } from "@/components/consultations/consultation-items";
 import { listAllConsultations } from "@/lib/api/admin";
+import { listAllRefunds, listReceipts } from "@/lib/api/payments";
 import { useApiData } from "@/lib/api/use-api-data";
 import { formatNumber } from "@/lib/format";
+import { useSession } from "@/lib/session";
+import { Panel, PanelStatus } from "./admin-panel";
 
 const list = (status: string) =>
   listAllConsultations({ status, page_size: "5" });
@@ -29,12 +32,68 @@ const groups = [
 ];
 
 export function Today() {
+  const session = useSession();
+  const isAdmin =
+    session.status === "signed_in" && session.user.roles.includes("admin");
+
   return (
     <div className="grid gap-6">
+      {isAdmin && <MoneyTasks />}
       {groups.map((group) => (
         <Group key={group.status} {...group} />
       ))}
     </div>
+  );
+}
+
+// What waits for an admin. Each needs only its count.
+const moneyTasks = [
+  {
+    label: "رسید در انتظار بررسی",
+    href: "/admin/payments",
+    load: () => listReceipts({ status: "pending_review", page_size: "1" }),
+  },
+  {
+    label: "بازپرداخت در انتظار تصمیم",
+    href: "/admin/refunds",
+    load: () => listAllRefunds({ status: "pending_review", page_size: "1" }),
+  },
+  {
+    label: "بازپرداخت در انتظار واریز",
+    href: "/admin/refunds",
+    load: () => listAllRefunds({ status: "approved", page_size: "1" }),
+  },
+];
+
+function MoneyTasks() {
+  return (
+    <Panel>
+      <h2 className="mb-4 text-lg font-bold text-navy-950">پرداخت‌ها</h2>
+      <ul className="grid gap-3 sm:grid-cols-3">
+        {moneyTasks.map((task) => (
+          <MoneyTask key={task.label} {...task} />
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+function MoneyTask({ label, href, load }: (typeof moneyTasks)[number]) {
+  const { data, error } = useApiData<{ count: number }>(load);
+
+  return (
+    <li>
+      {data ? (
+        <Link
+          href={href}
+          className="font-semibold text-navy-800 underline underline-offset-4"
+        >
+          {formatNumber(data.count)} {label}
+        </Link>
+      ) : (
+        <PanelStatus error={error} />
+      )}
+    </li>
   );
 }
 

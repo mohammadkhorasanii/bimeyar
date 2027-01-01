@@ -31,6 +31,9 @@ export const setConsultationPrice = (id: string, amountRial: number) =>
     amount_rial: amountRial,
   });
 
+export const completeConsultation = (id: string) =>
+  request<AdminConsultation>("POST", path(id, "complete/"));
+
 export const cancelAnyConsultation = (id: string, reason: string) =>
   request<AdminConsultation>("POST", path(id, "cancel/"), { reason });
 

@@ -4,6 +4,7 @@ import type { Consultation } from "@/lib/api/consultations";
 import { appointmentStatusLabels, formatAppointment } from "@/lib/appointments";
 import { getStatusText, methodLabels } from "@/lib/consultations";
 import { formatJalaliDateTime, formatToman } from "@/lib/format";
+import { paymentStatusLabels } from "@/lib/payments";
 import { StatusBadge } from "./status-badge";
 
 const applicantLabels = { individual: "شخص حقیقی", company: "شرکت یا کارگاه" };
@@ -55,6 +56,16 @@ export function RequestOverview({
             ? "هنوز اعلام نشده"
             : formatToman(consultation.amount_rial)}
         </Detail>
+        {consultation.payment && (
+          <Detail label="پرداخت">
+            {paymentStatusLabels[consultation.payment.status]}
+            {consultation.payment.reference && (
+              <span className="block text-sm font-normal">
+                شماره پیگیری: <bdi>{consultation.payment.reference}</bdi>
+              </span>
+            )}
+          </Detail>
+        )}
         {consultation.appointment && (
           <Detail
             label={`زمان نوبت (${appointmentStatusLabels[consultation.appointment.status]})`}

@@ -16,6 +16,8 @@ const items = [
   { href: "/admin/appointments", label: "نوبت‌ها" },
   { href: NOTIFICATIONS, label: "اعلان‌ها" },
   { href: "/admin/schedule", label: "تقویم کاری", isAdminOnly: true },
+  { href: "/admin/payments", label: "پرداخت‌ها", isAdminOnly: true },
+  { href: "/admin/refunds", label: "بازپرداخت‌ها", isAdminOnly: true },
   { href: "/admin/users", label: "کاربران", isAdminOnly: true },
   { href: "/admin/content", label: "محتوای سایت", isAdminOnly: true },
 ];

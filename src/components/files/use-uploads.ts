@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/client";
-import { FILE_TYPES, MAX_FILE_BYTES, uploadFile } from "@/lib/api/files";
+import { uploadFile } from "@/lib/api/files";
+import { findFileProblem } from "./find-file-problem";
 
 export const MAX_FILES = 10;
 
@@ -16,16 +17,6 @@ export type Upload = {
   fileId?: string;
   error?: string;
 };
-
-function findProblem(file: File): string | undefined {
-  if (!FILE_TYPES.some((type) => type === file.type)) {
-    return "فقط فایل JPG، PNG یا PDF پذیرفته می‌شود.";
-  }
-  if (file.size === 0) return "این فایل خالی است.";
-  if (file.size > MAX_FILE_BYTES) {
-    return "حجم فایل نباید بیشتر از ۱۰ مگابایت باشد.";
-  }
-}
 
 /**
  * Uploads documents as soon as they are chosen, one after the other. A removed
@@ -82,12 +73,12 @@ export function useUploads() {
         name: file.name,
         size: file.size,
         progress: 0,
-        error: findProblem(file),
+        error: findFileProblem(file),
       })),
     ]);
 
     for (const { file, key } of added) {
-      if (findProblem(file)) continue;
+      if (findFileProblem(file)) continue;
       const aborter = new AbortController();
       abortersRef.current.set(key, aborter);
       queueRef.current = queueRef.current.then(() => send(key, file, aborter));

@@ -2,11 +2,17 @@
 
 import { use, useCallback } from "react";
 import { useRedirectWhen } from "@/components/auth/use-redirect";
-import { cancelConsultation, getConsultation } from "@/lib/api/consultations";
+import {
+  cancelConsultation,
+  getConsultation,
+  type Consultation,
+} from "@/lib/api/consultations";
 import { useApiData } from "@/lib/api/use-api-data";
 import { describeNextStep } from "@/lib/consultations";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { AppointmentSection } from "@/components/scheduling/appointment-section";
+import { PaymentSection } from "@/components/payments/payment-section";
+import { RefundSection } from "@/components/payments/refund-section";
 import { RequestOverview } from "./request-overview";
 
 export function ConsultationDetails({
@@ -41,14 +47,22 @@ function Details({ id }: { id: string }) {
         consultation={data}
         statusDescription={describeNextStep(data)}
       />
+      <PaymentSection consultation={data} onChange={reload} />
       <AppointmentSection consultation={data} onChange={reload} />
+      {data.payment?.status === "confirmed" && isFinished(data) && (
+        <RefundSection consultation={data} onChange={reload} />
+      )}
       {data.allowed_actions.includes("cancel") && (
         <section className="border-t border-line pt-6">
           <ConfirmAction
             label="لغو درخواست"
             question="این درخواست لغو شود؟"
             reasonLabel="دلیل لغو (اختیاری)"
-            hint="درخواست لغوشده دوباره فعال نمی‌شود، ولی می‌توانید درخواست تازه ثبت کنید."
+            hint={
+              data.payment?.status === "confirmed"
+                ? "درخواست لغوشده دوباره فعال نمی‌شود. لغو به‌تنهایی وجه را بازنمی‌گرداند؛ پس از آن می‌توانید در همین صفحه بازپرداخت درخواست کنید."
+                : "درخواست لغوشده دوباره فعال نمی‌شود، ولی می‌توانید درخواست تازه ثبت کنید."
+            }
             confirmLabel="بله، لغو شود"
             onConfirm={async (reason) =>
               setData(await cancelConsultation(id, reason))
@@ -58,4 +72,8 @@ function Details({ id }: { id: string }) {
       )}
     </div>
   );
+}
+
+function isFinished({ status }: Consultation): boolean {
+  return status === "cancelled" || status === "completed";
 }

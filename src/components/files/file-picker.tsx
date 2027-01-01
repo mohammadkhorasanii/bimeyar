@@ -4,6 +4,7 @@ import { useId, useRef, type ChangeEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { FILE_TYPES } from "@/lib/api/files";
 import { formatFileSize, formatNumber } from "@/lib/format";
+import { UploadProgress } from "./upload-progress";
 import { MAX_FILES, type Upload } from "./use-uploads";
 
 export function FilePicker({
@@ -93,11 +94,5 @@ function UploadStatus({
       </p>
     );
   }
-  return (
-    <progress
-      value={progress}
-      aria-label={`بارگذاری ${name}`}
-      className="mt-2 block h-2 w-full appearance-none overflow-hidden rounded-full bg-navy-100 [&::-moz-progress-bar]:bg-navy-700 [&::-webkit-progress-bar]:bg-navy-100 [&::-webkit-progress-value]:bg-navy-700"
-    />
-  );
+  return <UploadProgress name={name} value={progress} />;
 }
