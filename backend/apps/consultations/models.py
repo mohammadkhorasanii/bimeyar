@@ -105,6 +105,14 @@ class Consultation(models.Model):
                 return appointment
         return None
 
+    @property
+    def payment(self):
+        """The one that counts: open or confirmed."""
+        for payment in self.payments.all():
+            if payment.is_current:
+                return payment
+        return None
+
 
 class StatusChange(models.Model):
     """Every status a consultation has had, including the first one."""

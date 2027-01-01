@@ -19,8 +19,8 @@ def random_path(file, filename):
 
 class FileQuerySet(models.QuerySet):
     def unused(self):
-        # TODO: receipts (phase B6) and messages (phase B7) use files too.
-        return self.filter(consultation=None)
+        # TODO: messages (phase B7) use files too.
+        return self.filter(consultation=None, receipt=None)
 
     def expired(self):
         limit = timezone.now() - timedelta(hours=settings.UNUSED_FILE_HOURS)

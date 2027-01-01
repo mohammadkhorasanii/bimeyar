@@ -1,3 +1,5 @@
+from django.core.exceptions import ImproperlyConfigured
+
 from .base import *  # noqa: F403
 from .base import REST_FRAMEWORK, STORAGES, env
 
@@ -18,6 +20,10 @@ REST_FRAMEWORK["NUM_PROXIES"] = 1
 # Rate limits must be shared between processes, so this cannot be the default
 # in-memory cache.
 CACHES = {"default": env.cache_url("CACHE_URL")}
+
+DATA_ENCRYPTION_KEYS = env.list("DATA_ENCRYPTION_KEYS")
+if not DATA_ENCRYPTION_KEYS:
+    raise ImproperlyConfigured("Set DATA_ENCRYPTION_KEYS")
 
 # Both have a default for development only.
 SITE_URL = env("SITE_URL").rstrip("/")

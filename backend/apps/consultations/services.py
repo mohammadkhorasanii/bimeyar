@@ -9,6 +9,8 @@ from apps.accounts.services import matches_user
 from apps.core import audit
 from apps.core.exceptions import Conflict
 from apps.files.services import attach_to_consultation
+from apps.payments import ledger, refunds
+from apps.payments.models import Payment
 from apps.scheduling import booking
 
 from . import notices, transitions
@@ -16,14 +18,13 @@ from .models import Consultation, ConsultationMethod
 
 Status = Consultation.Status
 
-# TODO: active consultations can be cancelled and completed too, once payments
-# and refunds (phase B6) exist. Nothing can become active before that.
 _CANCELLABLE = [
     Status.PENDING_REVIEW,
     Status.UNDER_REVIEW,
     Status.AWAITING_PRICE,
     Status.AWAITING_APPOINTMENT,
     Status.AWAITING_PAYMENT,
+    Status.ACTIVE,
 ]
 _PRICEABLE = [
     Status.AWAITING_PRICE,
@@ -60,10 +61,20 @@ def allowed_actions(consultation):
     actions = []
     if consultation.status == Status.AWAITING_APPOINTMENT:
         actions.append("select_slot")
-    if consultation.status == Status.AWAITING_PAYMENT and consultation.appointment:
-        actions.append("release_slot")
-    if consultation.status in _CANCELLABLE:
+    payment, appointment = consultation.payment, consultation.appointment
+    under_review = payment and payment.status == Payment.Status.UNDER_REVIEW
+    if consultation.status == Status.AWAITING_PAYMENT and not under_review:
+        actions.append("upload_receipt" if payment else "pay")
+        if appointment:
+            actions.append("release_slot")
+    if (
+        consultation.status in _CANCELLABLE
+        and not under_review
+        and not booking.is_cancellation_late(appointment)
+    ):
         actions.append("cancel")
+    if refunds.can_request(consultation):
+        actions.append("request_refund")
     return actions
 
 
@@ -81,9 +92,7 @@ def create_consultation(client, *, method, file_ids=(), **details):
 
 
 def start_review(consultation, *, actor):
-    return _decide(
-        consultation, [Status.PENDING_REVIEW], Status.UNDER_REVIEW, actor
-    )
+    return _decide(consultation, [Status.PENDING_REVIEW], Status.UNDER_REVIEW, actor)
 
 
 @transaction.atomic
@@ -111,15 +120,13 @@ def reject(consultation, *, actor, reason):
 
 @transaction.atomic
 def set_price(consultation, *, actor, amount_rial):
-    # TODO: refuse with `price_locked` once a payment exists (phase B6).
     consultation = transitions.lock(consultation, _PRICEABLE)
+    ledger.refuse_price_change(consultation)
     old_amount = consultation.amount_rial
     consultation.amount_rial = amount_rial
     if consultation.status == Status.AWAITING_PRICE:
         online = consultation.method_id == ConsultationMethod.ID.ONLINE
-        next_status = (
-            Status.AWAITING_PAYMENT if online else Status.AWAITING_APPOINTMENT
-        )
+        next_status = Status.AWAITING_PAYMENT if online else Status.AWAITING_APPOINTMENT
         transitions.change_status(consultation, next_status, actor)
     else:
         consultation.save()
@@ -134,7 +141,13 @@ def set_price(consultation, *, actor, amount_rial):
 @transaction.atomic
 def cancel_by_client(consultation, *, reason=""):
     consultation = transitions.lock(consultation, _CANCELLABLE)
-    booking.cancel_hold(consultation, consultation.client)
+    if booking.is_cancellation_late(consultation.appointment):
+        raise Conflict(
+            "cancellation_deadline_passed",
+            "مهلت لغو این نوبت گذشته است. با ما تماس بگیرید.",
+        )
+    ledger.close_open_payment(consultation, Payment.Status.CANCELLED)
+    booking.cancel(consultation, consultation.client)
     transitions.change_status(
         consultation, Status.CANCELLED, consultation.client, reason
     )
@@ -147,8 +160,20 @@ def cancel_by_staff(consultation, *, actor, reason):
     consultation = _decide(
         consultation, _CANCELLABLE, Status.CANCELLED, actor, "cancelled", reason
     )
-    booking.cancel_hold(consultation, actor)
-    notices.cancelled_by_staff(consultation)
+    ledger.close_open_payment(consultation, Payment.Status.CANCELLED)
+    booking.cancel(consultation, actor)
+    has_refund = refunds.start_after_cancellation(consultation, reason=reason)
+    notices.cancelled_by_staff(consultation, has_refund=has_refund)
+    return consultation
+
+
+@transaction.atomic
+def complete(consultation, *, actor):
+    # TODO: close the conversation of an online consultation (phase B7).
+    consultation = _decide(
+        consultation, [Status.ACTIVE], Status.COMPLETED, actor, "completed"
+    )
+    booking.complete(consultation, actor)
     return consultation
 
 

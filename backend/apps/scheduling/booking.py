@@ -10,6 +10,8 @@ from apps.consultations import notices, transitions
 from apps.consultations.models import Consultation
 from apps.core import audit
 from apps.core.exceptions import Conflict
+from apps.payments import ledger
+from apps.payments.models import Payment
 
 from .calendar import free_slots, lock_calendars
 from .models import Appointment, AppointmentChange, ScheduledMethod, ScheduleSettings
@@ -33,7 +35,8 @@ def expire_holds():
             # Another request may have been faster.
             appointment = overdue.filter(pk=appointment.pk).first()
             if appointment:
-                _end(appointment, Status.EXPIRED, actor=None)
+                _set_status(appointment, Status.EXPIRED, actor=None)
+                ledger.close_open_payment(consultation, Payment.Status.EXPIRED)
                 transitions.change_status(
                     consultation, Consultation.Status.AWAITING_APPOINTMENT, None
                 )
@@ -43,8 +46,8 @@ def expire_holds():
 
 
 def select_slot(consultation, *, starts_at):
-    # TODO: confirm the appointment at once when a payment of the consultation
-    # is already confirmed (phase B6).
+    """Hold a time for the client, or confirm it when the payment came too late
+    for an earlier one."""
     expire_holds()
     with transaction.atomic(), _refuse_overlaps():
         lock_calendars()
@@ -52,43 +55,115 @@ def select_slot(consultation, *, starts_at):
             consultation, [Consultation.Status.AWAITING_APPOINTMENT]
         )
         slot = _find_slot(consultation.method_id, starts_at)
-        schedule = ScheduleSettings.objects.get(method=consultation.method_id)
-        hold_ends = timezone.now() + timedelta(minutes=schedule.hold_minutes)
         appointment = Appointment.objects.create(
             consultation=consultation,
             method=consultation.method_id,
             starts_at=slot.starts_at,
             ends_at=slot.ends_at,
-            hold_expires_at=min(hold_ends, slot.starts_at),
+            hold_expires_at=_hold_end(consultation.method_id, slot.starts_at),
         )
         _add_history(appointment, consultation.client)
         transitions.change_status(
             consultation, Consultation.Status.AWAITING_PAYMENT, consultation.client
         )
+        if ledger.is_paid(consultation):
+            return confirm(consultation, consultation.client)
         return appointment
 
 
+def _hold_end(method, starts_at):
+    minutes = ScheduleSettings.objects.get(method=method).hold_minutes
+    return min(timezone.now() + timedelta(minutes=minutes), starts_at)
+
+
 def release_slot(consultation):
-    # TODO: refuse with `payment_under_review` and cancel the open payment
-    # (phase B6).
     expire_holds()
     with transaction.atomic():
         consultation = transitions.lock(
             consultation, [Consultation.Status.AWAITING_PAYMENT]
         )
-        if not cancel_hold(consultation, consultation.client):
+        if not consultation.appointment:
             raise transitions.invalid_status()
+        ledger.close_open_payment(consultation, Payment.Status.CANCELLED)
+        cancel(consultation, consultation.client)
         transitions.change_status(
             consultation, Consultation.Status.AWAITING_APPOINTMENT, consultation.client
         )
 
 
-def cancel_hold(consultation, actor):
-    """Free the held time of a locked consultation. Tells whether it had one."""
-    appointment = consultation.appointments.filter(status=Status.HELD).first()
+# The functions from here to `is_cancellation_late` need a locked consultation.
+
+
+def cancel(consultation, actor):
+    """Free the time of the consultation, if it has one."""
+    if consultation.appointment:
+        _set_status(consultation.appointment, Status.CANCELLED, actor)
+
+
+def complete(consultation, actor):
+    appointment = consultation.appointment
+    if appointment is None:
+        return
+    if appointment.ends_at > timezone.now():
+        raise Conflict("appointment_not_finished", "زمان این نوبت هنوز تمام نشده است.")
+    _set_status(appointment, Status.COMPLETED, actor)
+
+
+def has_lost_hold(consultation):
+    """Whether the client now needs another time, having paid too late."""
+    last = consultation.appointments.order_by("created_at").last()
+    return (
+        consultation.status == Consultation.Status.AWAITING_APPOINTMENT
+        and last is not None
+        and last.status == Status.EXPIRED
+    )
+
+
+def pause_hold(consultation):
+    """Keep the time for as long as a receipt is being reviewed."""
+    consultation.appointments.filter(status=Status.HELD).update(hold_expires_at=None)
+
+
+def renew_hold(consultation):
+    """Give the client the full time again after a rejected receipt."""
+    appointment = consultation.appointment
     if appointment:
-        _end(appointment, Status.CANCELLED, actor)
-    return appointment is not None
+        appointment.hold_expires_at = _hold_end(
+            appointment.method, appointment.starts_at
+        )
+        appointment.save()
+
+
+def confirm(consultation, actor):
+    """The payment is confirmed: so is the time, unless it has passed."""
+    appointment = consultation.appointment
+    if appointment.starts_at <= timezone.now():
+        _set_status(appointment, Status.EXPIRED, actor)
+        transitions.change_status(
+            consultation, Consultation.Status.AWAITING_APPOINTMENT, actor
+        )
+        notices.paid_too_late(consultation)
+        return appointment
+    if appointment.method == ScheduledMethod.IN_PERSON:
+        schedule = ScheduleSettings.objects.get(method=appointment.method)
+        appointment.location = schedule.default_location
+    _set_status(appointment, Status.CONFIRMED, actor)
+    transitions.change_status(consultation, Consultation.Status.ACTIVE, actor)
+    notices.appointment_confirmed(
+        consultation,
+        needs_location=appointment.method == ScheduledMethod.IN_PERSON
+        and not appointment.location,
+    )
+    return appointment
+
+
+def is_cancellation_late(appointment):
+    """Whether the client can no longer cancel a confirmed appointment."""
+    if appointment is None or appointment.status != Status.CONFIRMED:
+        return False
+    schedule = ScheduleSettings.objects.get(method=appointment.method)
+    notice = timedelta(minutes=schedule.cancellation_notice_minutes)
+    return timezone.now() > appointment.starts_at - notice
 
 
 @transaction.atomic
@@ -160,7 +235,7 @@ def _lock_confirmed(appointment):
     return appointment
 
 
-def _end(appointment, status, actor):
+def _set_status(appointment, status, actor):
     appointment.status = status
     appointment.hold_expires_at = None
     appointment.save()

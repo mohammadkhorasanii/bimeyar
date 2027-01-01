@@ -8,6 +8,7 @@ admin_consultation_urls = [
     path("accept/", views.AcceptConsultationView.as_view()),
     path("reject/", views.RejectConsultationView.as_view()),
     path("price/", views.SetPriceView.as_view()),
+    path("complete/", views.CompleteConsultationView.as_view()),
     path("cancel/", views.AdminCancelConsultationView.as_view()),
 ]
 

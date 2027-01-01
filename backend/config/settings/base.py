@@ -13,6 +13,9 @@ if env_file.exists():
 
 SECRET_KEY = env("DJANGO_SECRET_KEY")
 DEBUG = False
+# Encrypts the bank accounts of refunds. Without it, development uses a key that
+# follows from SECRET_KEY.
+DATA_ENCRYPTION_KEYS = env.list("DATA_ENCRYPTION_KEYS", default=[])
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -30,6 +33,7 @@ INSTALLED_APPS = [
     "apps.files",
     "apps.consultations",
     "apps.scheduling",
+    "apps.payments",
 ]
 
 MIDDLEWARE = [
@@ -138,6 +142,8 @@ REST_FRAMEWORK = {
         "consultation_create": "10/hour",
         "file_upload": "30/hour",
         "slot_selection": "20/hour",
+        "receipt_submit": "10/hour",
+        "refund_request": "10/hour",
     },
     # Trust no X-Forwarded-For header unless a proxy is configured.
     "NUM_PROXIES": 0,

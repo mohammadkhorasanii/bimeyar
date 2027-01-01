@@ -5,6 +5,7 @@ from rest_framework import serializers
 from apps.accounts.serializers import AdminUserSerializer
 from apps.core.api import PageQuerySerializer
 from apps.files.serializers import FileSerializer
+from apps.payments.serializers import PaymentSerializer
 from apps.scheduling.serializers import AppointmentSerializer
 
 from . import services
@@ -68,7 +69,9 @@ class OptionalReasonSerializer(serializers.Serializer):
 
 
 class SetPriceSerializer(serializers.Serializer):
-    amount_rial = serializers.IntegerField(min_value=1, max_value=BigIntegerField.MAX_BIGINT)
+    amount_rial = serializers.IntegerField(
+        min_value=1, max_value=BigIntegerField.MAX_BIGINT
+    )
 
 
 class ConsultationQuerySerializer(PageQuerySerializer):
@@ -112,8 +115,8 @@ class ConsultationSummarySerializer(serializers.ModelSerializer):
 
 class ConsultationSerializer(ConsultationSummarySerializer):
     files = FileSerializer(many=True, read_only=True)
-    # Null until payments (B6) and chat (B7) exist.
-    payment = serializers.JSONField(read_only=True, default=None)
+    payment = PaymentSerializer(read_only=True, allow_null=True)
+    # Null until chat exists (phase B7).
     conversation_id = serializers.UUIDField(read_only=True, default=None)
     rejection_reason = serializers.SerializerMethodField()
     cancellation_reason = serializers.SerializerMethodField()

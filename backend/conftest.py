@@ -1,8 +1,10 @@
 import re
+from importlib import import_module
 from pathlib import Path
 
 import pytest
 import yaml
+from django.apps import apps
 from django.conf import settings
 from django.contrib.auth.models import Group
 from django.core.cache import cache
@@ -180,6 +182,22 @@ def consultant_api(signed_in):
 @pytest.fixture
 def admin_api(signed_in):
     return signed_in("admin", Role.ADMIN)
+
+
+@pytest.fixture
+def seeded(transactional_db):
+    """An earlier transactional test may have emptied the seeded tables."""
+    for model, migration, function in [
+        ("consultations.ConsultationMethod", "0002_methods", "create_methods"),
+        ("scheduling.ScheduleSettings", "0002_schedules", "create_schedules"),
+        ("payments.PaymentSettings", "0002_settings", "create_settings"),
+    ]:
+        if not apps.get_model(model).objects.exists():
+            app = model.split(".")[0]
+            module = import_module(f"apps.{app}.migrations.{migration}")
+            getattr(module, function)(apps, None)
+    for role in (Role.CONSULTANT, Role.ADMIN):
+        Group.objects.get_or_create(name=role)
 
 
 @pytest.fixture(autouse=True)
