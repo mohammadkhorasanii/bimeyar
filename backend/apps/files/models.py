@@ -19,8 +19,7 @@ def random_path(file, filename):
 
 class FileQuerySet(models.QuerySet):
     def unused(self):
-        # TODO: messages (phase B7) use files too.
-        return self.filter(consultation=None, receipt=None)
+        return self.filter(consultation=None, receipt=None, message=None)
 
     def expired(self):
         limit = timezone.now() - timedelta(hours=settings.UNUSED_FILE_HOURS)
@@ -56,6 +55,10 @@ class File(models.Model):
         null=True,
         related_name="files",
     )
+    # Set when the file is sent in a conversation.
+    message = models.ForeignKey(
+        "chat.Message", on_delete=models.PROTECT, null=True, related_name="files"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     objects = FileQuerySet.as_manager()
@@ -66,7 +69,11 @@ class File(models.Model):
             models.CheckConstraint(
                 condition=Q(consultation=None) | Q(purpose="document"),
                 name="file_consultation_document",
-            )
+            ),
+            models.CheckConstraint(
+                condition=Q(message=None) | Q(purpose="chat"),
+                name="file_message_chat",
+            ),
         ]
 
     def __str__(self):

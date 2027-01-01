@@ -56,6 +56,9 @@ out and in again after changing groups there.
 Emails are not sent in development: each one, including its verification code, is
 printed in the `runserver` terminal.
 
+`runserver` also serves the chat at `ws://localhost:8000/ws/`. Development needs no
+Redis.
+
 ## Tests
 
 ```bash
@@ -71,6 +74,7 @@ pytest
 - `apps/consultations`: consultation methods, requests, review and price
 - `apps/scheduling`: working hours, free times and appointments
 - `apps/payments`: payments by card transfer, receipts and refunds
+- `apps/chat`: conversations of online consultations, over REST and WebSocket
 - `apps/files`: upload and download of private files
 - `apps/core`: service health, notifications, audit log, error format,
   CSRF-protected session authentication, request ids and background email
@@ -84,7 +88,18 @@ No payment is possible until an admin enters the destination card with
 ## Production
 
 Install `requirements/production.txt` and set the production variables listed in
-`.env.example`. Run `python manage.py clearsessions` daily to delete expired
+`.env.example`. Serve both REST and the chat with an ASGI server:
+
+```bash
+daphne -b 127.0.0.1 -p 8000 config.asgi:application
+```
+
+Redis carries the chat events between processes (`CHANNEL_LAYER_URL`) and holds the
+rate limits (`CACHE_URL`). It must not be reachable from outside, because messages
+pass through it. The proxy must upgrade `/ws/` to WebSocket, pass the original `Host`
+and keep idle connections open for more than a minute.
+
+Run `python manage.py clearsessions` daily to delete expired
 sessions, which can hold the name and mobile number of abandoned registrations. Also run
 `python manage.py delete_unused_files` daily to delete uploads that were never
 attached to anything.

@@ -65,6 +65,10 @@ def can_download(user, file):
     if hasattr(file, "receipt"):
         # Money is the business of admins.
         return Role.ADMIN in user.roles
+    if file.message:
+        # Between the two sides of the conversation.
+        client_id = file.message.conversation.consultation.client_id
+        return client_id == user.pk or Role.CONSULTANT in user.roles
     is_staff = {Role.CONSULTANT, Role.ADMIN} & set(user.roles)
     return bool(is_staff) and file.consultation_id is not None
 

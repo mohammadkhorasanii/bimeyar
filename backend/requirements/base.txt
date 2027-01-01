@@ -6,3 +6,5 @@ psycopg[binary]==3.3.11
 argon2-cffi==25.1.0
 nh3==0.3.8
 cryptography==51.0.1
+channels==4.3.2
+daphne==4.2.3

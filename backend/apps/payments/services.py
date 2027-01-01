@@ -3,6 +3,7 @@
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from apps.chat.services import open_conversation
 from apps.consultations import notices, transitions
 from apps.consultations.models import Consultation
 from apps.core import audit
@@ -147,11 +148,11 @@ def reject_receipt(receipt, *, actor, reason):
 
 def _activate(consultation, actor):
     """What the confirmed payment starts."""
-    # TODO: open the conversation of an online consultation (phase B7).
     if consultation.appointment:
         booking.confirm(consultation, actor)
     else:
         transitions.change_status(consultation, Consultation.Status.ACTIVE, actor)
+        open_conversation(consultation)
         notices.online_started(consultation)
 
 

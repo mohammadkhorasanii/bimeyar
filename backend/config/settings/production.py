@@ -20,6 +20,12 @@ REST_FRAMEWORK["NUM_PROXIES"] = 1
 # Rate limits must be shared between processes, so this cannot be the default
 # in-memory cache.
 CACHES = {"default": env.cache_url("CACHE_URL")}
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {"hosts": [env("CHANNEL_LAYER_URL")]},
+    }
+}
 
 DATA_ENCRYPTION_KEYS = env.list("DATA_ENCRYPTION_KEYS")
 if not DATA_ENCRYPTION_KEYS:
