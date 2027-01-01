@@ -287,6 +287,7 @@ sudo systemctl restart bimeyar-api bimeyar-web
 | خطای 400 در همهٔ صفحه‌ها یا «این بخش فعلاً در دسترس نیست» | `DJANGO_ALLOWED_HOSTS` باید دامنه و `127.0.0.1` را داشته باشد |
 | «نشست مرورگر معتبر نیست» | `CSRF_TRUSTED_ORIGINS` باید دقیقاً `https://` و دامنه باشد |
 | گفت‌وگو روی «در حال اتصال…» می‌ماند | همان `CSRF_TRUSTED_ORIGINS`، سپس `systemctl status redis-server` |
+| `nginx -t` خطای `[::]:80` می‌دهد | سرور IPv6 ندارد؛ دو خط `listen [::]` را از فایل سایت حذف کنید |
 | ایمیل نمی‌رسد | `deploy/manage sendtestemail` و گزارش سرویس ایمیل |
 
 گزارش خطاها:
