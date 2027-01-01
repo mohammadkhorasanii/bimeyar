@@ -389,7 +389,16 @@ def test_who_may_connect(seeded, client_api, signed_in, admin_api, api, conversa
     assert not Connection.objects.exists()
 
 
-@pytest.mark.parametrize("origin", ["https://evil.example", "null", ""])
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "https://evil.example",
+        "null",
+        "",
+        "http://localhost:4000",
+        "https://localhost:3000",
+    ],
+)
 def test_other_sites_cannot_connect(seeded, client_api, conversation, origin):
     async def scenario():
         page = Page(client_api, conversation.pk, origin=origin)

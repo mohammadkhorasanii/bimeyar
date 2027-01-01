@@ -87,25 +87,16 @@ No payment is possible until an admin enters the destination card with
 
 ## Production
 
-Install `requirements/production.txt` and set the production variables listed in
-`.env.example`. Serve both REST and the chat with an ASGI server:
+`../docs/deployment.md` explains the installation on a server, in Persian, with the
+files of `../deploy/`: Nginx, systemd services, backups and the daily tasks. On the
+server run `../deploy/manage` instead of `python manage.py`, which would use the
+settings of development.
 
-```bash
-daphne -b 127.0.0.1 -p 8000 config.asgi:application
-```
+`daphne` serves both REST and the chat. Redis carries the chat events between
+processes (`CHANNEL_LAYER_URL`) and holds the rate limits (`CACHE_URL`). It must not
+be reachable from outside, because messages pass through it.
 
-Redis carries the chat events between processes (`CHANNEL_LAYER_URL`) and holds the
-rate limits (`CACHE_URL`). It must not be reachable from outside, because messages
-pass through it. The proxy must upgrade `/ws/` to WebSocket, pass the original `Host`
-and keep idle connections open for more than a minute.
-
-Run `python manage.py clearsessions` daily to delete expired
-sessions, which can hold the name and mobile number of abandoned registrations. Also run
-`python manage.py delete_unused_files` daily to delete uploads that were never
-attached to anything.
-
-Run `python manage.py expire_holds` every 5 minutes. It tells clients that their time
-to pay has run out; the time itself becomes free without it.
+`set_roles EMAIL admin consultant` makes a registered account the first admin.
 
 Uploaded files are in `private_files/` during development and in
 `PRIVATE_FILES_ROOT` in production. No web server may serve that directory, and the

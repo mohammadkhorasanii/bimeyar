@@ -1,0 +1,13 @@
+[Unit]
+Description=Tell clients of Bimeyar that their time to pay has run out
+
+[Service]
+Type=oneshot
+User=bimeyar
+ExecStart=/srv/bimeyar/deploy/manage expire_holds
+# Limits what an attacker reaches through the service.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
