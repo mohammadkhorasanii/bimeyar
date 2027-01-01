@@ -1,7 +1,8 @@
 import pytest
 from django.contrib.auth.models import Group
+from django.core.management import CommandError, call_command
 
-from apps.accounts.models import Role
+from apps.accounts.models import Role, User
 from apps.accounts.tests.helpers import error_code
 from apps.core.models import AuditLog
 
@@ -132,3 +133,17 @@ def test_audit_log(admin_api, client_api, consultant_api):
     query = {"actor_id": admin_api.user.id, "action": "user.deactivated"}
     assert admin_api.get(url, query).json()["count"] == 1
     assert admin_api.get(url, {"actor_id": 2**63}).status_code == 400
+
+
+def test_set_roles_command(user, admin_api):
+    call_command("set_roles", " Ali@Example.com ", "consultant", "admin")
+    assert User.objects.get(pk=user.pk).roles == ["user", "consultant", "admin"]
+    with pytest.raises(CommandError):
+        call_command("set_roles", "nobody@example.com", "admin")
+    with pytest.raises(CommandError):
+        call_command("set_roles", user.email, "superuser")
+
+
+def test_set_roles_command_keeps_an_admin(admin_api):
+    with pytest.raises(CommandError):
+        call_command("set_roles", admin_api.user.email)

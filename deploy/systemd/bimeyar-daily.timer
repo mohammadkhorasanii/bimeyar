@@ -1,0 +1,10 @@
+[Unit]
+Description=Every night: backup and clean-up of Bimeyar
+
+[Timer]
+OnCalendar=*-*-* 23:30:00 UTC
+# Runs later if the server was off.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

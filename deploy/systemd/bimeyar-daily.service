@@ -1,0 +1,16 @@
+[Unit]
+Description=Backup and clean-up of Bimeyar
+
+[Service]
+Type=oneshot
+User=bimeyar
+ExecStart=/srv/bimeyar/deploy/backup
+ExecStart=/srv/bimeyar/deploy/manage clearsessions
+ExecStart=/srv/bimeyar/deploy/manage delete_unused_files
+# Limits what an attacker reaches through the service.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=/var/lib/bimeyar /var/backups/bimeyar
