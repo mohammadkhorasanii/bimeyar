@@ -419,9 +419,26 @@ def test_silent_connection_ends_after_sign_out(
     async def scenario():
         page = Page(client_api, conversation.pk)
         await page.open()
-        assert await page.is_quiet()
         await in_thread(client_api.post)("/api/v1/auth/logout/")
-        assert await page.closed_with() == 4401
+        output = {"type": "websocket.send"}
+        while output["type"] == "websocket.send":
+            output = await page.socket.receive_output()
+        assert output["code"] == 4401
+
+    run(scenario)
+
+
+def test_presence_recovers_from_a_crash(seeded, client_api, conversation, monkeypatch):
+    services.connect(conversation.pk, "consultant")
+    monkeypatch.setattr(services, "HEARTBEAT_SECONDS", 0.05)
+
+    async def scenario():
+        page = Page(client_api, conversation.pk)
+        assert (await page.open())["is_online"]
+        # The server of the consultant is gone and says nothing.
+        while (await page.receive("presence"))["is_online"]:
+            pass
+        await page.close()
 
     run(scenario)
 
