@@ -373,7 +373,7 @@ export interface paths {
         put?: never;
         /**
          * ثبت درخواست مشاوره
-         * @description خطاهای 409: `method_disabled`، `file_not_usable`.
+         * @description فقط برای کاربر عادی. نقش‌های `consultant` و `admin` خطای 403 می‌گیرند. خطاهای 409: `method_disabled`، `file_not_usable`.
          */
         post: operations["create_consultation"];
         delete?: never;
@@ -430,7 +430,7 @@ export interface paths {
         };
         /**
          * زمان‌های آزاد
-         * @description فقط پس از پذیرش و تعیین قیمت.
+         * @description فقط پس از پذیرش و تعیین قیمت، تا وقتی زمانی انتخاب نشده است.
          *
          *     خطاهای 409: `invalid_status`.
          */
@@ -1050,7 +1050,7 @@ export interface paths {
         };
         /**
          * زمان‌های آزاد برای تغییر نوبت
-         * @description نقش لازم: `consultant` یا `admin`.
+         * @description حداقل فاصله تا شروع نوبت (`min_notice_minutes`) در اینجا اعمال نمی‌شود. نقش لازم: `consultant` یا `admin`.
          */
         get: operations["list_reschedule_slots"];
         put?: never;
@@ -1168,7 +1168,7 @@ export interface paths {
         };
         /**
          * زمان‌های تاریخ‌های خاص
-         * @description نقش لازم: `consultant` یا `admin`.
+         * @description فقط تاریخ‌های امروز به بعد. نقش لازم: `consultant` یا `admin`.
          */
         get: operations["list_date_windows"];
         put?: never;
@@ -1214,7 +1214,7 @@ export interface paths {
         };
         /**
          * بازه‌های بسته
-         * @description نقش لازم: `consultant` یا `admin`.
+         * @description بازه‌های تمام‌شده برنمی‌گردند. نقش لازم: `consultant` یا `admin`.
          */
         get: operations["list_blocked_periods"];
         put?: never;

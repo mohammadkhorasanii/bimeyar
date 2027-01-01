@@ -11,7 +11,7 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { TextArea, TextField } from "@/components/ui/text-field";
 import { createConsultation } from "@/lib/api/consultations";
 import type { ConsultationMethodId } from "@/lib/consultations";
-import { useSession } from "@/lib/session";
+import { isStaff, useSession } from "@/lib/session";
 
 const applicantTypes = [
   { value: "individual", label: "شخص حقیقی" },
@@ -58,6 +58,21 @@ export function RequestForm({ method }: { method: ConsultationMethodId }) {
             ساخت حساب کاربری
           </ButtonLink>
         </div>
+      </div>
+    );
+  }
+  // The backend refuses their requests too.
+  if (isStaff(session.user)) {
+    return (
+      <div>
+        <h2 className="text-xl font-bold text-navy-950">
+          ثبت درخواست برای مدیر و مشاور بسته است
+        </h2>
+        <p className="mt-2 mb-6 text-muted">
+          فقط مراجعان می‌توانند درخواست مشاوره ثبت کنند. درخواست‌های آن‌ها را در
+          پنل مدیریت ببینید.
+        </p>
+        <ButtonLink href="/admin/requests">درخواست‌ها در پنل مدیریت</ButtonLink>
       </div>
     );
   }
