@@ -39,17 +39,22 @@ export function AccountDetails() {
   }
 
   const { full_name, email, mobile } = session.user;
+  const staff = isStaff(session.user);
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
-      <section className="min-w-0 rounded-lg border border-line bg-white p-6 sm:p-8">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-          <h2 className="text-xl font-bold text-navy-950">
-            درخواست‌های مشاوره
-          </h2>
-          <ButtonLink href="/#methods">درخواست مشاوره جدید</ButtonLink>
-        </div>
-        <ConsultationList />
-      </section>
+    <div
+      className={`grid items-start gap-6 ${staff ? "max-w-xl" : "lg:grid-cols-[1fr_20rem]"}`}
+    >
+      {!staff && (
+        <section className="min-w-0 rounded-lg border border-line bg-white p-6 sm:p-8">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-xl font-bold text-navy-950">
+              درخواست‌های مشاوره
+            </h2>
+            <ButtonLink href="/#methods">درخواست مشاوره جدید</ButtonLink>
+          </div>
+          <ConsultationList />
+        </section>
+      )}
       <section className="grid min-w-0 gap-6 rounded-lg border border-line bg-white p-6 sm:p-8">
         <h2 className="text-xl font-bold text-navy-950">مشخصات</h2>
         <dl className="grid gap-4">
@@ -61,9 +66,7 @@ export function AccountDetails() {
           اعلان‌ها
           <UnreadBadge />
         </ButtonLink>
-        {isStaff(session.user) && (
-          <ButtonLink href="/admin">پنل مدیریت</ButtonLink>
-        )}
+        {staff && <ButtonLink href="/admin">پنل مدیریت</ButtonLink>}
         <Button variant="outline" onClick={handleLogout}>
           خروج از حساب
         </Button>
