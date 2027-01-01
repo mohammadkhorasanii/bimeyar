@@ -68,13 +68,7 @@ class ConversationConsumer(AsyncWebsocketConsumer):
         self.connection = await database_sync_to_async(services.connect)(
             self.conversation_id, self.role
         )
-        other_is_online = await database_sync_to_async(services.is_online)(
-            self.conversation_id, self.role.other
-        )
-        await self._send(
-            "presence",
-            {"participant": self.role.other, "is_online": other_is_online},
-        )
+        await self._send_presence()
         self.heartbeat = asyncio.create_task(self._keep_alive())
 
     async def disconnect(self, code):
@@ -134,11 +128,21 @@ class ConversationConsumer(AsyncWebsocketConsumer):
                 # Ends the connection soon after a sign-out or a change of roles.
                 await self._find_role(await self._find_user())
                 await database_sync_to_async(services.keep_alive)(self.connection)
+                # Nobody announced the end of a connection that a crash cut.
+                await self._send_presence()
             except Closed as closed:
                 await self.close(closed.code)
                 return
             except DatabaseError:
                 logger.exception("Could not keep a conversation connection alive")
+
+    async def _send_presence(self):
+        """Tell this browser whether the other side is there."""
+        other = self.role.other
+        is_online = await database_sync_to_async(services.is_online)(
+            self.conversation_id, other
+        )
+        await self._send("presence", {"participant": other, "is_online": is_online})
 
     async def _send(self, event, data):
         await self.send(encode(event, data))
