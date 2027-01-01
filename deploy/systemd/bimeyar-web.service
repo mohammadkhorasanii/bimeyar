@@ -1,0 +1,23 @@
+[Unit]
+Description=Bimeyar website
+Wants=network-online.target
+After=network-online.target bimeyar-api.service
+
+[Service]
+User=bimeyar
+WorkingDirectory=/srv/bimeyar
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/env node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=3
+# Limits what an attacker reaches through the service.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+# Next.js keeps its cache there.
+ReadWritePaths=/srv/bimeyar/.next
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,3 @@
+-r base.txt
+redis==8.2.1
+channels_redis==4.3.0

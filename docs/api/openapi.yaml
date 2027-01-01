@@ -1,0 +1,5235 @@
+# مرجع واحد قرارداد API؛ دستی نگه‌داری می‌شود.
+openapi: 3.1.0
+info:
+  title: Bimeyar API
+  version: 1.0.0
+  description: |
+    قرارداد REST میان فرانت‌اند و بک‌اند. این فایل تنها مرجع API است و پیش از تغییر کد به‌روز می‌شود.
+
+    - همه نام فیلدها snake_case هستند.
+    - زمان‌ها ISO 8601 همراه با اختلاف زمانی هستند. تبدیل به تاریخ شمسی با فرانت‌اند است.
+    - مبلغ‌ها عدد صحیح و به ریال هستند.
+    - درخواست‌های POST، PUT، PATCH و DELETE به هدر `X-CSRFToken` نیاز دارند.
+    - `x-roles` نقش‌های مجاز هر عملیات مدیریتی را مشخص می‌کند.
+    - وضعیت پیاده‌سازی: بخش‌های پیاده‌سازی‌شده در docs/architecture.md فهرست شده‌اند.
+
+    گردش‌کارها در docs/workflows.md و معماری و WebSocket در docs/architecture.md آمده‌اند.
+servers:
+  - url: /
+tags:
+  - name: system
+    description: سلامت سرویس
+  - name: auth
+    description: ثبت‌نام، ورود و بازیابی رمز
+  - name: me
+    description: حساب کاربر فعلی
+  - name: content
+    description: محتوای عمومی
+  - name: consultations
+    description: درخواست‌های مشاوره کاربر
+  - name: scheduling
+    description: انتخاب زمان
+  - name: payments
+    description: پرداخت و رسید
+  - name: refunds
+    description: بازپرداخت
+  - name: conversations
+    description: سابقه چت
+  - name: files
+    description: فایل خصوصی
+  - name: notifications
+    description: اعلان‌ها
+  - name: admin-users
+    description: مدیریت کاربران
+  - name: admin-consultations
+    description: بررسی درخواست‌ها
+  - name: admin-scheduling
+    description: مدیریت تقویم و نوبت
+  - name: admin-payments
+    description: مدیریت پرداخت و بازپرداخت
+  - name: admin-content
+    description: مدیریت محتوا و روش‌ها
+  - name: admin-audit
+    description: گزارش ممیزی
+security:
+  - session_cookie: []
+paths:
+  /api/v1/health/:
+    get:
+      operationId: health_check
+      tags:
+        - system
+      summary: وضعیت سرویس
+      security: []
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          description: دیتابیس در دسترس نیست.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /api/v1/auth/csrf/:
+    get:
+      operationId: get_csrf_cookie
+      tags:
+        - auth
+      summary: دریافت کوکی CSRF
+      security: []
+      responses:
+        '204':
+          description: کوکی `csrftoken` تنظیم شد.
+  /api/v1/auth/register/:
+    post:
+      operationId: start_registration
+      tags:
+        - auth
+      summary: شروع ثبت‌نام و ارسال کد ایمیلی
+      description: پاسخ برای ایمیل ثبت‌شده و ثبت‌نشده یکسان است. اگر حساب وجود داشته باشد، به‌جای کد،
+        ایمیل اطلاع‌رسانی ارسال می‌شود. مراحل بعد به نشست همین مرورگر وابسته‌اند.
+      security:
+        - csrf_token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '202':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpChallenge'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/auth/register/verify/:
+    post:
+      operationId: verify_registration
+      tags:
+        - auth
+      summary: تأیید کد ثبت‌نام
+      description: 'خطاهای 409: `otp_invalid`، `otp_expired`، `otp_attempts_exceeded`، `mobile_unavailable`.'
+      security:
+        - csrf_token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OtpVerifyRequest'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpVerified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/auth/register/password/:
+    post:
+      operationId: complete_registration
+      tags:
+        - auth
+      summary: تعیین رمز و ساخت حساب
+      description: |-
+        پس از موفقیت، کاربر وارد حساب می‌شود.
+
+        خطاهای 409: `registration_expired`، `email_unavailable`، `mobile_unavailable`.
+      security:
+        - csrf_token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetPasswordRequest'
+      responses:
+        '201':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/auth/otp/resend/:
+    post:
+      operationId: resend_otp
+      tags:
+        - auth
+      summary: ارسال دوباره کد
+      description: |-
+        برای ثبت‌نام یا بازیابی رمزِ در جریان در همین نشست.
+
+        خطاهای 409: `otp_not_requested`.
+      security:
+        - csrf_token: []
+      responses:
+        '202':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpChallenge'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/auth/login/:
+    post:
+      operationId: login
+      tags:
+        - auth
+      summary: ورود با ایمیل یا موبایل
+      description: خطای 401 با کد `invalid_credentials` مشخص نمی‌کند کدام مقدار نادرست است.
+      security:
+        - csrf_token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/auth/logout/:
+    post:
+      operationId: logout
+      tags:
+        - auth
+      summary: خروج
+      security:
+        - session_cookie: []
+          csrf_token: []
+      responses:
+        '204':
+          description: موفق
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/auth/password-reset/:
+    post:
+      operationId: start_password_reset
+      tags:
+        - auth
+      summary: درخواست بازیابی رمز
+      description: پاسخ وجود یا نبود حساب را مشخص نمی‌کند.
+      security:
+        - csrf_token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+      responses:
+        '202':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpChallenge'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/auth/password-reset/verify/:
+    post:
+      operationId: verify_password_reset
+      tags:
+        - auth
+      summary: تأیید کد بازیابی
+      description: 'خطاهای 409: `otp_invalid`، `otp_expired`، `otp_attempts_exceeded`.'
+      security:
+        - csrf_token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OtpVerifyRequest'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpVerified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/auth/password-reset/confirm/:
+    post:
+      operationId: complete_password_reset
+      tags:
+        - auth
+      summary: تعیین رمز جدید
+      description: |-
+        همه نشست‌های قبلی کاربر باطل می‌شوند.
+
+        خطاهای 409: `password_reset_expired`.
+      security:
+        - csrf_token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetPasswordRequest'
+      responses:
+        '204':
+          description: موفق
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/me/:
+    get:
+      operationId: get_current_user
+      tags:
+        - me
+      summary: کاربر فعلی
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      operationId: update_current_user
+      tags:
+        - me
+      summary: ویرایش نام
+      security:
+        - session_cookie: []
+          csrf_token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/me/password/:
+    post:
+      operationId: change_password
+      tags:
+        - me
+      summary: تغییر رمز
+      description: نشست‌های دیگر باطل می‌شوند.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '204':
+          description: موفق
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/site/:
+    get:
+      operationId: get_site
+      tags:
+        - content
+      summary: اطلاعات عمومی سایت
+      security: []
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Site'
+  /api/v1/methods/:
+    get:
+      operationId: list_methods
+      tags:
+        - content
+      summary: روش‌های مشاوره و وضعیت آن‌ها
+      security: []
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConsultationMethod'
+  /api/v1/services/:
+    get:
+      operationId: list_services
+      tags:
+        - content
+      summary: خدمات مشاوره
+      security: []
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Service'
+  /api/v1/faqs/:
+    get:
+      operationId: list_faqs
+      tags:
+        - content
+      summary: پرسش‌های متداول
+      security: []
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Faq'
+  /api/v1/articles/:
+    get:
+      operationId: list_articles
+      tags:
+        - content
+      summary: مقالات منتشرشده
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArticleSummaryPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/v1/articles/{slug}/:
+    get:
+      operationId: get_article
+      tags:
+        - content
+      summary: متن مقاله
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/consultations/:
+    get:
+      operationId: list_consultations
+      tags:
+        - consultations
+      summary: درخواست‌های من
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ConsultationStatus'
+        - name: method
+          in: query
+          schema:
+            $ref: '#/components/schemas/ConsultationMethodId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsultationSummaryPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: create_consultation
+      tags:
+        - consultations
+      summary: ثبت درخواست مشاوره
+      description: 'خطاهای 409: `method_disabled`، `file_not_usable`.'
+      security:
+        - session_cookie: []
+          csrf_token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConsultationRequest'
+      responses:
+        '201':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consultation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/consultations/{consultation_id}/:
+    get:
+      operationId: get_consultation
+      tags:
+        - consultations
+      summary: جزئیات درخواست
+      parameters:
+        - name: consultation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consultation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/consultations/{consultation_id}/cancel/:
+    post:
+      operationId: cancel_consultation
+      tags:
+        - consultations
+      summary: لغو درخواست و نوبت آن
+      description: |-
+        بازپرداخت خودکار ایجاد نمی‌شود.
+
+        خطاهای 409: `invalid_status`، `cancellation_deadline_passed`، `payment_under_review`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: consultation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptionalReasonRequest'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consultation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/consultations/{consultation_id}/slots/:
+    get:
+      operationId: list_slots
+      tags:
+        - scheduling
+      summary: زمان‌های آزاد
+      description: |-
+        فقط پس از پذیرش و تعیین قیمت، تا وقتی زمانی انتخاب نشده است.
+
+        خطاهای 409: `invalid_status`.
+      parameters:
+        - name: consultation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+          required: true
+          description: تاریخ میلادی به وقت تهران.
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+          required: true
+          description: حداکثر ۳۱ روز پس از from.
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/consultations/{consultation_id}/appointment/:
+    post:
+      operationId: select_slot
+      tags:
+        - scheduling
+      summary: انتخاب زمان
+      description: |-
+        رزرو موقت می‌سازد. اگر پرداخت پیش‌تر تأیید شده باشد، نوبت مستقیم قطعی می‌شود.
+
+        خطاهای 409: `invalid_status`، `slot_unavailable`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: consultation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SelectSlotRequest'
+      responses:
+        '201':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      operationId: release_slot
+      tags:
+        - scheduling
+      summary: آزاد کردن رزرو موقت
+      description: 'خطاهای 409: `invalid_status`، `payment_under_review`.'
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: consultation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: موفق
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/consultations/{consultation_id}/payment-options/:
+    get:
+      operationId: get_payment_options
+      tags:
+        - payments
+      summary: مبلغ و روش‌های فعال
+      description: 'خطاهای 409: `invalid_status`.'
+      parameters:
+        - name: consultation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentOptions'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/consultations/{consultation_id}/payments/:
+    post:
+      operationId: create_payment
+      tags:
+        - payments
+      summary: شروع پرداخت
+      description: |-
+        اگر پرداخت بازی با همین روش وجود داشته باشد، همان با کد 201 برمی‌گردد. تغییر روش، پرداخت کارت‌به‌کارتِ بدون رسید را لغو می‌کند.
+
+        خطاهای 409: `invalid_status`، `payment_method_disabled`، `payment_in_progress`، `hold_expired`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: consultation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePaymentRequest'
+      responses:
+        '201':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/payments/:
+    get:
+      operationId: list_payments
+      tags:
+        - payments
+      summary: پرداخت‌های من
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/PaymentStatus'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/payments/{payment_id}/:
+    get:
+      operationId: get_payment
+      tags:
+        - payments
+      summary: جزئیات پرداخت
+      parameters:
+        - name: payment_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/payments/{payment_id}/receipts/:
+    post:
+      operationId: submit_receipt
+      tags:
+        - payments
+      summary: ارسال رسید کارت‌به‌کارت
+      description: |-
+        رسید به‌تنهایی پرداخت را تأیید نمی‌کند.
+
+        خطاهای 409: `invalid_status`، `hold_expired`، `file_not_usable`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: payment_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitReceiptRequest'
+      responses:
+        '201':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/payments/gateway/{provider}/callback/:
+    get:
+      operationId: gateway_callback
+      tags:
+        - payments
+      summary: بازگشت از درگاه
+      description: فرانت‌اند این مسیر را فراخوانی نمی‌کند. پارامترهای بازگشت مبنای تأیید نیستند؛ سرور
+        نتیجه را مستقیم از درگاه استعلام می‌کند و تکرار آن بی‌اثر است.
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '302':
+          description: هدایت به صفحه نتیجه در فرانت‌اند.
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/refunds/:
+    get:
+      operationId: list_refunds
+      tags:
+        - refunds
+      summary: بازپرداخت‌های من
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: create_refund
+      tags:
+        - refunds
+      summary: درخواست بازپرداخت
+      description: |-
+        فقط برای پرداخت تأییدشده درخواستی که لغو یا تکمیل شده است.
+
+        خطاهای 409: `payment_not_refundable`، `refund_in_progress`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRefundRequest'
+      responses:
+        '201':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/refunds/{refund_id}/:
+    get:
+      operationId: get_refund
+      tags:
+        - refunds
+      summary: جزئیات بازپرداخت
+      parameters:
+        - name: refund_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/refunds/{refund_id}/destination/:
+    put:
+      operationId: set_refund_destination
+      tags:
+        - refunds
+      summary: ثبت حساب مقصد
+      description: |-
+        برای بازپرداختی که پس از لغو از سوی مشاور خودکار ساخته شده است.
+
+        خطاهای 409: `invalid_status`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: refund_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundDestination'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/conversations/:
+    get:
+      operationId: list_conversations
+      tags:
+        - conversations
+      summary: گفت‌وگوها
+      description: کاربر گفت‌وگوهای خود و مشاور همه گفت‌وگوها را می‌بیند.
+      parameters:
+        - name: is_open
+          in: query
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/conversations/{conversation_id}/:
+    get:
+      operationId: get_conversation
+      tags:
+        - conversations
+      summary: جزئیات گفت‌وگو
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/conversations/{conversation_id}/messages/:
+    get:
+      operationId: list_messages
+      tags:
+        - conversations
+      summary: سابقه پیام‌ها
+      description: '`before` و `after` هم‌زمان پذیرفته نمی‌شوند. ارسال پیام فقط از WebSocket است.'
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: before
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+          description: پیام‌های قدیمی‌تر از این sequence.
+        - name: after
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+          description: پیام‌های جدیدتر از این sequence؛ برای جبران قطع اتصال.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/files/:
+    post:
+      operationId: upload_file
+      tags:
+        - files
+      summary: بارگذاری فایل
+      description: فایلی که ظرف ۲۴ ساعت به چیزی متصل نشود حذف می‌شود.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FileUploadRequest'
+      responses:
+        '201':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/File'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/files/{file_id}/download/:
+    get:
+      operationId: download_file
+      tags:
+        - files
+      summary: دانلود فایل
+      description: دسترسی در هر درخواست بررسی می‌شود.
+      parameters:
+        - name: file_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/notifications/:
+    get:
+      operationId: list_notifications
+      tags:
+        - notifications
+      summary: اعلان‌ها
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/notifications/{notification_id}/read/:
+    post:
+      operationId: read_notification
+      tags:
+        - notifications
+      summary: خوانده‌شدن اعلان
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: notification_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: موفق
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/notifications/read-all/:
+    post:
+      operationId: read_all_notifications
+      tags:
+        - notifications
+      summary: خوانده‌شدن همه اعلان‌ها
+      security:
+        - session_cookie: []
+          csrf_token: []
+      responses:
+        '204':
+          description: موفق
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/users/:
+    get:
+      operationId: admin_list_users
+      tags:
+        - admin-users
+      summary: کاربران
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: role
+          in: query
+          schema:
+            $ref: '#/components/schemas/Role'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/users/{user_id}/:
+    get:
+      operationId: admin_get_user
+      tags:
+        - admin-users
+      summary: جزئیات کاربر
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: admin_update_user
+      tags:
+        - admin-users
+      summary: وضعیت و نقش کاربر
+      x-roles:
+        - admin
+      description: |-
+        غیرفعال‌سازی، نشست‌های کاربر را باطل می‌کند.
+
+        خطاهای 409: `last_admin`.
+
+        نقش لازم: `admin`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUpdateUserRequest'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/consultations/:
+    get:
+      operationId: admin_list_consultations
+      tags:
+        - admin-consultations
+      summary: همه درخواست‌ها
+      x-roles:
+        - consultant
+        - admin
+      description: 'نقش لازم: `consultant` یا `admin`.'
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ConsultationStatus'
+        - name: method
+          in: query
+          schema:
+            $ref: '#/components/schemas/ConsultationMethodId'
+        - name: search
+          in: query
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminConsultationSummaryPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/consultations/{consultation_id}/:
+    get:
+      operationId: admin_get_consultation
+      tags:
+        - admin-consultations
+      summary: جزئیات درخواست
+      x-roles:
+        - consultant
+        - admin
+      description: 'نقش لازم: `consultant` یا `admin`.'
+      parameters:
+        - name: consultation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminConsultation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/admin/consultations/{consultation_id}/review/:
+    post:
+      operationId: start_review
+      tags:
+        - admin-consultations
+      summary: شروع بررسی
+      x-roles:
+        - consultant
+      description: |-
+        خطاهای 409: `invalid_status`.
+
+        نقش لازم: `consultant`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: consultation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminConsultation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/consultations/{consultation_id}/accept/:
+    post:
+      operationId: accept_consultation
+      tags:
+        - admin-consultations
+      summary: پذیرش درخواست
+      x-roles:
+        - consultant
+      description: |-
+        خطاهای 409: `invalid_status`.
+
+        نقش لازم: `consultant`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: consultation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminConsultation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/consultations/{consultation_id}/reject/:
+    post:
+      operationId: reject_consultation
+      tags:
+        - admin-consultations
+      summary: رد درخواست
+      x-roles:
+        - consultant
+      description: |-
+        خطاهای 409: `invalid_status`.
+
+        نقش لازم: `consultant`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: consultation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminConsultation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/consultations/{consultation_id}/price/:
+    put:
+      operationId: set_consultation_price
+      tags:
+        - admin-consultations
+      summary: تعیین یا اصلاح قیمت
+      x-roles:
+        - consultant
+      description: |-
+        خطاهای 409: `invalid_status`، `price_locked`.
+
+        نقش لازم: `consultant`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: consultation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetPriceRequest'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminConsultation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/consultations/{consultation_id}/complete/:
+    post:
+      operationId: complete_consultation
+      tags:
+        - admin-consultations
+      summary: پایان مشاوره
+      x-roles:
+        - consultant
+      description: |-
+        در مشاوره آنلاین گفت‌وگو را می‌بندد.
+
+        خطاهای 409: `invalid_status`، `appointment_not_finished`.
+
+        نقش لازم: `consultant`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: consultation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminConsultation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/consultations/{consultation_id}/cancel/:
+    post:
+      operationId: admin_cancel_consultation
+      tags:
+        - admin-consultations
+      summary: لغو از سوی مشاور یا مدیر
+      x-roles:
+        - consultant
+        - admin
+      description: |-
+        اگر پرداخت تأییدشده باشد، درخواست بازپرداخت خودکار ایجاد می‌شود.
+
+        خطاهای 409: `invalid_status`، `payment_under_review`.
+
+        نقش لازم: `consultant` یا `admin`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: consultation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminConsultation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/appointments/:
+    get:
+      operationId: admin_list_appointments
+      tags:
+        - admin-scheduling
+      summary: تقویم نوبت‌ها
+      x-roles:
+        - consultant
+        - admin
+      description: 'نقش لازم: `consultant` یا `admin`.'
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+          required: true
+          description: تاریخ میلادی به وقت تهران.
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+          required: true
+          description: حداکثر ۳۱ روز پس از from.
+        - name: method
+          in: query
+          schema:
+            $ref: '#/components/schemas/ScheduledMethodId'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/AppointmentStatus'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAppointmentPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/appointments/{appointment_id}/slots/:
+    get:
+      operationId: list_reschedule_slots
+      tags:
+        - admin-scheduling
+      summary: زمان‌های آزاد برای تغییر نوبت
+      x-roles:
+        - consultant
+        - admin
+      description: 'حداقل فاصله تا شروع نوبت (`min_notice_minutes`) در اینجا اعمال نمی‌شود. نقش لازم: `consultant` یا `admin`.'
+      parameters:
+        - name: appointment_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+          required: true
+          description: تاریخ میلادی به وقت تهران.
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+          required: true
+          description: حداکثر ۳۱ روز پس از from.
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/admin/appointments/{appointment_id}/reschedule/:
+    post:
+      operationId: reschedule_appointment
+      tags:
+        - admin-scheduling
+      summary: تغییر زمان نوبت قطعی
+      x-roles:
+        - consultant
+        - admin
+      description: |-
+        خطاهای 409: `invalid_status`، `slot_unavailable`.
+
+        نقش لازم: `consultant` یا `admin`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: appointment_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RescheduleRequest'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAppointment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/appointments/{appointment_id}/location/:
+    put:
+      operationId: set_appointment_location
+      tags:
+        - admin-scheduling
+      summary: مکان نوبت حضوری
+      x-roles:
+        - admin
+      description: |-
+        پس از ثبت یا تغییر، به کاربر اعلان می‌رود.
+
+        خطاهای 409: `invalid_status`، `not_in_person`.
+
+        نقش لازم: `admin`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: appointment_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Location'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAppointment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/schedules/{scheduled_method}/:
+    get:
+      operationId: get_schedule_settings
+      tags:
+        - admin-scheduling
+      summary: تنظیمات تقویم
+      x-roles:
+        - consultant
+        - admin
+      description: 'نقش لازم: `consultant` یا `admin`.'
+      parameters:
+        - name: scheduled_method
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ScheduledMethodId'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: update_schedule_settings
+      tags:
+        - admin-scheduling
+      summary: ویرایش تنظیمات تقویم
+      x-roles:
+        - admin
+      description: |-
+        نوبت‌های موجود تغییر نمی‌کنند.
+
+        نقش لازم: `admin`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: scheduled_method
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ScheduledMethodId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleSettings'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/schedules/{scheduled_method}/weekly/:
+    get:
+      operationId: get_weekly_windows
+      tags:
+        - admin-scheduling
+      summary: برنامه هفتگی
+      x-roles:
+        - consultant
+        - admin
+      description: 'نقش لازم: `consultant` یا `admin`.'
+      parameters:
+        - name: scheduled_method
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ScheduledMethodId'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WeeklyWindow'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: replace_weekly_windows
+      tags:
+        - admin-scheduling
+      summary: جایگزینی برنامه هفتگی
+      x-roles:
+        - admin
+      description: |-
+        بازه‌های یک روز نباید هم‌پوشانی داشته باشند.
+
+        نقش لازم: `admin`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: scheduled_method
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ScheduledMethodId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/WeeklyWindow'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WeeklyWindow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/schedules/{scheduled_method}/dates/:
+    get:
+      operationId: list_date_windows
+      tags:
+        - admin-scheduling
+      summary: زمان‌های تاریخ‌های خاص
+      x-roles:
+        - consultant
+        - admin
+      description: 'فقط تاریخ‌های امروز به بعد. نقش لازم: `consultant` یا `admin`.'
+      parameters:
+        - name: scheduled_method
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ScheduledMethodId'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DateWindow'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: create_date_window
+      tags:
+        - admin-scheduling
+      summary: افزودن زمان برای تاریخ خاص
+      x-roles:
+        - admin
+      description: |-
+        برای آن تاریخ جایگزین برنامه هفتگی می‌شود.
+
+        نقش لازم: `admin`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: scheduled_method
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ScheduledMethodId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DateWindowInput'
+      responses:
+        '201':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DateWindow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/schedules/{scheduled_method}/dates/{window_id}/:
+    delete:
+      operationId: delete_date_window
+      tags:
+        - admin-scheduling
+      summary: حذف زمان تاریخ خاص
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: scheduled_method
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ScheduledMethodId'
+        - name: window_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: موفق
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/schedules/{scheduled_method}/blocks/:
+    get:
+      operationId: list_blocked_periods
+      tags:
+        - admin-scheduling
+      summary: بازه‌های بسته
+      x-roles:
+        - consultant
+        - admin
+      description: 'بازه‌های تمام‌شده برنمی‌گردند. نقش لازم: `consultant` یا `admin`.'
+      parameters:
+        - name: scheduled_method
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ScheduledMethodId'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BlockedPeriod'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: create_blocked_period
+      tags:
+        - admin-scheduling
+      summary: بستن روز یا بازه زمانی
+      x-roles:
+        - admin
+      description: |-
+        خطاهای 409: `appointments_in_period`.
+
+        نقش لازم: `admin`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: scheduled_method
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ScheduledMethodId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlockedPeriodInput'
+      responses:
+        '201':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlockedPeriod'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/schedules/{scheduled_method}/blocks/{block_id}/:
+    delete:
+      operationId: delete_blocked_period
+      tags:
+        - admin-scheduling
+      summary: باز کردن بازه
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: scheduled_method
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ScheduledMethodId'
+        - name: block_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: موفق
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/payments/:
+    get:
+      operationId: admin_list_payments
+      tags:
+        - admin-payments
+      summary: همه پرداخت‌ها
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/PaymentStatus'
+        - name: method
+          in: query
+          schema:
+            $ref: '#/components/schemas/PaymentMethod'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/receipts/:
+    get:
+      operationId: list_receipts
+      tags:
+        - admin-payments
+      summary: رسیدها
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ReceiptStatus'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReceiptPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/receipts/{receipt_id}/approve/:
+    post:
+      operationId: approve_receipt
+      tags:
+        - admin-payments
+      summary: تأیید رسید پس از بررسی واریز
+      x-roles:
+        - admin
+      description: |-
+        خطاهای 409: `invalid_status`، `duplicate_bank_reference`.
+
+        نقش لازم: `admin`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: receipt_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveReceiptRequest'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/receipts/{receipt_id}/reject/:
+    post:
+      operationId: reject_receipt
+      tags:
+        - admin-payments
+      summary: رد رسید
+      x-roles:
+        - admin
+      description: |-
+        خطاهای 409: `invalid_status`.
+
+        نقش لازم: `admin`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: receipt_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/payment-settings/:
+    get:
+      operationId: get_payment_settings
+      tags:
+        - admin-payments
+      summary: تنظیمات پرداخت
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      operationId: update_payment_settings
+      tags:
+        - admin-payments
+      summary: ویرایش تنظیمات پرداخت
+      x-roles:
+        - admin
+      description: |-
+        خطاهای 409: `gateway_not_configured`، `bank_details_missing`، `no_payment_method_enabled`.
+
+        نقش لازم: `admin`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentSettings'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/refunds/:
+    get:
+      operationId: admin_list_refunds
+      tags:
+        - admin-payments
+      summary: درخواست‌های بازپرداخت
+      x-roles:
+        - admin
+      description: |-
+        `destination` در فهرست همیشه null است.
+
+        نقش لازم: `admin`.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/RefundStatus'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRefundPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/refunds/{refund_id}/:
+    get:
+      operationId: admin_get_refund
+      tags:
+        - admin-payments
+      summary: جزئیات بازپرداخت و حساب مقصد
+      x-roles:
+        - admin
+      description: |-
+        مشاهده حساب مقصد در گزارش ممیزی ثبت می‌شود.
+
+        نقش لازم: `admin`.
+      parameters:
+        - name: refund_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRefund'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/admin/refunds/{refund_id}/approve/:
+    post:
+      operationId: approve_refund
+      tags:
+        - admin-payments
+      summary: تأیید کامل یا جزئی
+      x-roles:
+        - admin
+      description: |-
+        خطاهای 409: `invalid_status`، `amount_exceeds_refundable`.
+
+        نقش لازم: `admin`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: refund_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveRefundRequest'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRefund'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/refunds/{refund_id}/reject/:
+    post:
+      operationId: reject_refund
+      tags:
+        - admin-payments
+      summary: رد بازپرداخت
+      x-roles:
+        - admin
+      description: |-
+        خطاهای 409: `invalid_status`.
+
+        نقش لازم: `admin`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: refund_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRefund'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/refunds/{refund_id}/mark-paid/:
+    post:
+      operationId: mark_refund_paid
+      tags:
+        - admin-payments
+      summary: ثبت واریز بازپرداخت
+      x-roles:
+        - admin
+      description: |-
+        خطاهای 409: `invalid_status`.
+
+        نقش لازم: `admin`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: refund_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkRefundPaidRequest'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRefund'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/methods/{method_id}/:
+    patch:
+      operationId: update_method
+      tags:
+        - admin-content
+      summary: فعال‌سازی و ویرایش روش مشاوره
+      x-roles:
+        - admin
+      description: |-
+        هر روش مستقل است. غیرفعال‌سازی فقط درخواست جدید را می‌بندد.
+
+        نقش لازم: `admin`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: method_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ConsultationMethodId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMethodRequest'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsultationMethod'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/site/:
+    put:
+      operationId: update_site
+      tags:
+        - admin-content
+      summary: ویرایش اطلاعات سایت
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      security:
+        - session_cookie: []
+          csrf_token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Site'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Site'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/services/:
+    get:
+      operationId: admin_list_services
+      tags:
+        - admin-content
+      summary: فهرست خدمات
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminService'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: create_service
+      tags:
+        - admin-content
+      summary: افزودن خدمات
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      security:
+        - session_cookie: []
+          csrf_token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceInput'
+      responses:
+        '201':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminService'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/services/{service_id}/:
+    put:
+      operationId: update_service
+      tags:
+        - admin-content
+      summary: ویرایش خدمات
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: service_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceInput'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminService'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      operationId: delete_service
+      tags:
+        - admin-content
+      summary: حذف خدمات
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: service_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: موفق
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/faqs/:
+    get:
+      operationId: admin_list_faqs
+      tags:
+        - admin-content
+      summary: فهرست پرسش‌ها
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminFaq'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: create_faq
+      tags:
+        - admin-content
+      summary: افزودن پرسش‌ها
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      security:
+        - session_cookie: []
+          csrf_token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FaqInput'
+      responses:
+        '201':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminFaq'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/faqs/{faq_id}/:
+    put:
+      operationId: update_faq
+      tags:
+        - admin-content
+      summary: ویرایش پرسش‌ها
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: faq_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FaqInput'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminFaq'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      operationId: delete_faq
+      tags:
+        - admin-content
+      summary: حذف پرسش‌ها
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: faq_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: موفق
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/articles/:
+    get:
+      operationId: admin_list_articles
+      tags:
+        - admin-content
+      summary: فهرست مقالات
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminArticlePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: create_article
+      tags:
+        - admin-content
+      summary: افزودن مقالات
+      x-roles:
+        - admin
+      description: |-
+        خطاهای 409: `slug_taken`.
+
+        نقش لازم: `admin`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArticleInput'
+      responses:
+        '201':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminArticle'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/articles/{article_id}/:
+    put:
+      operationId: update_article
+      tags:
+        - admin-content
+      summary: ویرایش مقالات
+      x-roles:
+        - admin
+      description: |-
+        خطاهای 409: `slug_taken`.
+
+        نقش لازم: `admin`.
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: article_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArticleInput'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminArticle'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      operationId: delete_article
+      tags:
+        - admin-content
+      summary: حذف مقالات
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      security:
+        - session_cookie: []
+          csrf_token: []
+      parameters:
+        - name: article_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: موفق
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/admin/audit-logs/:
+    get:
+      operationId: list_audit_logs
+      tags:
+        - admin-audit
+      summary: گزارش ممیزی
+      x-roles:
+        - admin
+      description: 'نقش لازم: `admin`.'
+      parameters:
+        - name: action
+          in: query
+          schema:
+            type: string
+        - name: actor_id
+          in: query
+          schema:
+            type: integer
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: موفق
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+components:
+  securitySchemes:
+    session_cookie:
+      type: apiKey
+      in: cookie
+      name: sessionid
+      description: کوکی HttpOnly نشست سمت سرور.
+    csrf_token:
+      type: apiKey
+      in: header
+      name: X-CSRFToken
+      description: مقدار کوکی csrftoken.
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: page_size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  responses:
+    BadRequest:
+      description: ورودی نامعتبر (`validation_error`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: وارد نشده یا نشست منقضی (`not_authenticated`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: نقش لازم وجود ندارد (`permission_denied`) یا توکن CSRF نامعتبر است (`csrf_failed`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: وجود ندارد یا متعلق به کاربر دیگری است (`not_found`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: وضعیت فعلی این کار را مجاز نمی‌کند؛ کدها در توضیح هر عملیات آمده‌اند.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PayloadTooLarge:
+      description: حجم فایل بیش از حد است (`file_too_large`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    UnsupportedMediaType:
+      description: نوع واقعی فایل مجاز نیست (`unsupported_file_type`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooManyRequests:
+      description: درخواست بیش از حد (`rate_limited`).
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+          description: ثانیه تا تلاش بعدی.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              description: کد ثابت و ماشین‌خوان. منطق فرانت‌اند فقط باید به این فیلد تکیه کند.
+            message:
+              type: string
+              description: پیام فارسی قابل نمایش به کاربر.
+            fields:
+              type: object
+              description: خطاهای هر فیلد؛ در خطاهای دیگر خالی است.
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+            request_id:
+              type: string
+              description: شناسه پیگیری در لاگ سرور.
+          required:
+            - code
+            - message
+            - fields
+            - request_id
+      required:
+        - error
+      examples:
+        - error:
+            code: slot_unavailable
+            message: این زمان دیگر در دسترس نیست.
+            fields: {}
+            request_id: 01JGB2T7Q8
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+            - unavailable
+      required:
+        - status
+    Role:
+      type: string
+      enum:
+        - user
+        - consultant
+        - admin
+    ConsultationMethodId:
+      type: string
+      enum:
+        - online
+        - phone
+        - in_person
+    ScheduledMethodId:
+      type: string
+      enum:
+        - phone
+        - in_person
+    ConsultationStatus:
+      type: string
+      enum:
+        - pending_review
+        - under_review
+        - rejected
+        - awaiting_price
+        - awaiting_appointment
+        - awaiting_payment
+        - active
+        - completed
+        - cancelled
+      description: گذارهای مجاز در docs/workflows.md آمده است.
+    AppointmentStatus:
+      type: string
+      enum:
+        - held
+        - confirmed
+        - completed
+        - cancelled
+        - expired
+    PaymentStatus:
+      type: string
+      enum:
+        - pending
+        - under_review
+        - rejected
+        - confirmed
+        - failed
+        - expired
+        - cancelled
+    PaymentMethod:
+      type: string
+      enum:
+        - gateway
+        - bank_transfer
+    ReceiptStatus:
+      type: string
+      enum:
+        - pending_review
+        - approved
+        - rejected
+    RefundStatus:
+      type: string
+      enum:
+        - awaiting_destination
+        - pending_review
+        - approved
+        - rejected
+        - paid
+    AmountRial:
+      type: integer
+      format: int64
+      minimum: 1
+      description: مبلغ به ریال و عدد صحیح. نمایش به تومان با فرانت‌اند است.
+      examples:
+        - 5000000
+    RegisterRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        mobile:
+          type: string
+          description: ارقام فارسی و پیشوند ‎+98 پذیرفته و به 09XXXXXXXXX تبدیل می‌شود.
+          examples:
+            - 09123456789
+        email:
+          type: string
+          format: email
+          maxLength: 254
+      required:
+        - full_name
+        - mobile
+        - email
+    OtpChallenge:
+      type: object
+      properties:
+        expires_at:
+          type: string
+          format: date-time
+        resend_available_at:
+          type: string
+          format: date-time
+      required:
+        - expires_at
+        - resend_available_at
+    OtpVerifyRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          pattern: ^[0-9]{6}$
+          examples:
+            - '123456'
+      required:
+        - code
+    OtpVerified:
+      type: object
+      properties:
+        password_deadline:
+          type: string
+          format: date-time
+          description: مهلت تعیین رمز عبور.
+      required:
+        - password_deadline
+    SetPasswordRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          format: password
+          writeOnly: true
+        password_confirm:
+          type: string
+          minLength: 8
+          maxLength: 128
+          format: password
+          writeOnly: true
+      required:
+        - password
+        - password_confirm
+    LoginRequest:
+      type: object
+      properties:
+        identifier:
+          type: string
+          description: ایمیل یا شماره موبایل.
+        password:
+          type: string
+          format: password
+          writeOnly: true
+      required:
+        - identifier
+        - password
+    PasswordResetRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+      required:
+        - email
+    ChangePasswordRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          format: password
+          writeOnly: true
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          format: password
+          writeOnly: true
+        password_confirm:
+          type: string
+          minLength: 8
+          maxLength: 128
+          format: password
+          writeOnly: true
+      required:
+        - current_password
+        - password
+        - password_confirm
+    CurrentUser:
+      type: object
+      properties:
+        full_name:
+          type: string
+        email:
+          type: string
+          format: email
+        mobile:
+          type: string
+        mobile_verified:
+          type: boolean
+          description: فعلاً همیشه false است؛ فقط ایمیل تأیید می‌شود.
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+        date_joined:
+          type: string
+          format: date-time
+      required:
+        - full_name
+        - email
+        - mobile
+        - mobile_verified
+        - roles
+        - date_joined
+    UpdateProfileRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+      required:
+        - full_name
+    ContactInfo:
+      type: object
+      properties:
+        phone:
+          type:
+            - string
+            - 'null'
+        email:
+          type:
+            - string
+            - 'null'
+        address:
+          type:
+            - string
+            - 'null'
+        hours:
+          type:
+            - string
+            - 'null'
+      required:
+        - phone
+        - email
+        - address
+        - hours
+    Site:
+      type: object
+      properties:
+        brand_name:
+          type: string
+        consultant_bio:
+          type: string
+          description: متن ساده معرفی مشاور.
+        contact:
+          $ref: '#/components/schemas/ContactInfo'
+      required:
+        - brand_name
+        - consultant_bio
+        - contact
+    ConsultationMethod:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/ConsultationMethodId'
+        title:
+          type: string
+        description:
+          type: string
+        steps:
+          type: array
+          items:
+            type: string
+        is_enabled:
+          type: boolean
+      required:
+        - id
+        - title
+        - description
+        - steps
+        - is_enabled
+    Service:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+      required:
+        - id
+        - title
+        - description
+    Faq:
+      type: object
+      properties:
+        id:
+          type: integer
+        question:
+          type: string
+        answer:
+          type: string
+      required:
+        - id
+        - question
+        - answer
+    LegalSource:
+      type: object
+      properties:
+        title:
+          type: string
+        url:
+          type:
+            - string
+            - 'null'
+          format: uri
+      required:
+        - title
+        - url
+    ArticleSummary:
+      type: object
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+          description: تاریخ آخرین به‌روزرسانی محتوا.
+        legal_source:
+          oneOf:
+            - $ref: '#/components/schemas/LegalSource'
+            - type: 'null'
+      required:
+        - slug
+        - title
+        - summary
+        - updated_at
+        - legal_source
+    Article:
+      allOf:
+        - $ref: '#/components/schemas/ArticleSummary'
+        - type: object
+          properties:
+            body_html:
+              type: string
+              description: HTML پاک‌سازی‌شده در سرور.
+          required:
+            - body_html
+    ArticleSummaryPage:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArticleSummary'
+      required:
+        - count
+        - page
+        - page_size
+        - results
+    File:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        content_type:
+          type: string
+          enum:
+            - image/jpeg
+            - image/png
+            - application/pdf
+        size_bytes:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - content_type
+        - size_bytes
+        - created_at
+    FileUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          contentMediaType: application/octet-stream
+          description: JPG، PNG یا PDF تا ۱۰ مگابایت؛ برای receipt فقط تصویر.
+        purpose:
+          type: string
+          enum:
+            - document
+            - receipt
+            - chat
+      required:
+        - file
+        - purpose
+    Location:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        address:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+        - title
+        - address
+    Slot:
+      type: object
+      properties:
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+      required:
+        - starts_at
+        - ends_at
+    SlotList:
+      type: object
+      properties:
+        time_zone:
+          type: string
+          const: Asia/Tehran
+        duration_minutes:
+          type: integer
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+      required:
+        - time_zone
+        - duration_minutes
+        - slots
+    SelectSlotRequest:
+      type: object
+      properties:
+        starts_at:
+          type: string
+          format: date-time
+          description: دقیقاً یکی از زمان‌های برگشتی از slots.
+      required:
+        - starts_at
+    Appointment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        consultation_id:
+          type: string
+          format: uuid
+        method:
+          $ref: '#/components/schemas/ScheduledMethodId'
+        status:
+          $ref: '#/components/schemas/AppointmentStatus'
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        hold_expires_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: فقط در رزرو موقت؛ هنگام بررسی رسید null است.
+        location:
+          oneOf:
+            - $ref: '#/components/schemas/Location'
+            - type: 'null'
+      required:
+        - id
+        - consultation_id
+        - method
+        - status
+        - starts_at
+        - ends_at
+        - hold_expires_at
+        - location
+    CreateConsultationRequest:
+      type: object
+      properties:
+        method:
+          $ref: '#/components/schemas/ConsultationMethodId'
+        applicant_type:
+          type: string
+          enum:
+            - individual
+            - company
+          description: برای phone و in_person الزامی است و برای online ارسال نمی‌شود.
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        file_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 10
+      required:
+        - method
+        - subject
+        - description
+    ConsultationAction:
+      type: string
+      enum:
+        - cancel
+        - select_slot
+        - release_slot
+        - pay
+        - upload_receipt
+        - open_chat
+        - request_refund
+    ConsultationSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        method:
+          $ref: '#/components/schemas/ConsultationMethodId'
+        status:
+          $ref: '#/components/schemas/ConsultationStatus'
+        subject:
+          type: string
+        amount_rial:
+          oneOf:
+            - $ref: '#/components/schemas/AmountRial'
+            - type: 'null'
+        appointment:
+          oneOf:
+            - $ref: '#/components/schemas/Appointment'
+            - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - method
+        - status
+        - subject
+        - amount_rial
+        - appointment
+        - created_at
+        - updated_at
+    StatusChange:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/ConsultationStatus'
+        changed_at:
+          type: string
+          format: date-time
+        reason:
+          type:
+            - string
+            - 'null'
+      required:
+        - status
+        - changed_at
+        - reason
+    Consultation:
+      allOf:
+        - $ref: '#/components/schemas/ConsultationSummary'
+        - type: object
+          properties:
+            applicant_type:
+              type:
+                - string
+                - 'null'
+              enum:
+                - individual
+                - company
+                - null
+            description:
+              type: string
+            files:
+              type: array
+              items:
+                $ref: '#/components/schemas/File'
+            rejection_reason:
+              type:
+                - string
+                - 'null'
+            cancellation_reason:
+              type:
+                - string
+                - 'null'
+            payment:
+              oneOf:
+                - $ref: '#/components/schemas/Payment'
+                - type: 'null'
+            conversation_id:
+              type:
+                - string
+                - 'null'
+              format: uuid
+            allowed_actions:
+              type: array
+              items:
+                $ref: '#/components/schemas/ConsultationAction'
+              description: کارهایی که کاربر در این لحظه می‌تواند انجام دهد.
+            status_history:
+              type: array
+              items:
+                $ref: '#/components/schemas/StatusChange'
+          required:
+            - applicant_type
+            - description
+            - files
+            - rejection_reason
+            - cancellation_reason
+            - payment
+            - conversation_id
+            - allowed_actions
+            - status_history
+    ConsultationSummaryPage:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsultationSummary'
+      required:
+        - count
+        - page
+        - page_size
+        - results
+    OptionalReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 1000
+      required: []
+    ReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: به کاربر نمایش داده می‌شود.
+      required:
+        - reason
+    PaymentOptions:
+      type: object
+      properties:
+        amount_rial:
+          $ref: '#/components/schemas/AmountRial'
+        methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethod'
+      required:
+        - amount_rial
+        - methods
+    CreatePaymentRequest:
+      type: object
+      properties:
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+      required:
+        - method
+    BankTransferDetails:
+      type: object
+      properties:
+        card_number:
+          type: string
+          pattern: ^[0-9]{16}$
+        account_holder:
+          type: string
+        bank_name:
+          type: string
+      required:
+        - card_number
+        - account_holder
+        - bank_name
+    Receipt:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/ReceiptStatus'
+        file:
+          $ref: '#/components/schemas/File'
+        rejection_reason:
+          type:
+            - string
+            - 'null'
+        submitted_at:
+          type: string
+          format: date-time
+        reviewed_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+      required:
+        - id
+        - status
+        - file
+        - rejection_reason
+        - submitted_at
+        - reviewed_at
+    Payment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        consultation_id:
+          type: string
+          format: uuid
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        status:
+          $ref: '#/components/schemas/PaymentStatus'
+        amount_rial:
+          $ref: '#/components/schemas/AmountRial'
+        expires_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        redirect_url:
+          type:
+            - string
+            - 'null'
+          format: uri
+          description: فقط برای پرداخت درگاهی در انتظار.
+        bank_transfer:
+          oneOf:
+            - $ref: '#/components/schemas/BankTransferDetails'
+            - type: 'null'
+          description: مشخصات ثابت‌شده هنگام ایجاد پرداخت.
+        receipts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Receipt'
+        reference:
+          type:
+            - string
+            - 'null'
+          description: شماره پیگیری بانک یا درگاه.
+        created_at:
+          type: string
+          format: date-time
+        confirmed_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+      required:
+        - id
+        - consultation_id
+        - method
+        - status
+        - amount_rial
+        - expires_at
+        - redirect_url
+        - bank_transfer
+        - receipts
+        - reference
+        - created_at
+        - confirmed_at
+    PaymentPage:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+      required:
+        - count
+        - page
+        - page_size
+        - results
+    SubmitReceiptRequest:
+      type: object
+      properties:
+        file_id:
+          type: string
+          format: uuid
+      required:
+        - file_id
+    RefundDestination:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - card
+            - iban
+        number:
+          type: string
+          description: ۱۶ رقم کارت یا IR به‌همراه ۲۴ رقم شبا.
+        account_holder:
+          type: string
+          minLength: 1
+          maxLength: 150
+      required:
+        - type
+        - number
+        - account_holder
+    CreateRefundRequest:
+      type: object
+      properties:
+        payment_id:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        destination:
+          $ref: '#/components/schemas/RefundDestination'
+      required:
+        - payment_id
+        - reason
+        - destination
+    Refund:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        payment_id:
+          type: string
+          format: uuid
+        consultation_id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/RefundStatus'
+        reason:
+          type: string
+        destination_masked:
+          type:
+            - string
+            - 'null'
+          description: فقط چهار رقم آخر.
+          examples:
+            - '**** 1234'
+        approved_amount_rial:
+          oneOf:
+            - $ref: '#/components/schemas/AmountRial'
+            - type: 'null'
+        decision_note:
+          type:
+            - string
+            - 'null'
+        tracking_code:
+          type:
+            - string
+            - 'null'
+        created_at:
+          type: string
+          format: date-time
+        decided_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        paid_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+      required:
+        - id
+        - payment_id
+        - consultation_id
+        - status
+        - reason
+        - destination_masked
+        - approved_amount_rial
+        - decision_note
+        - tracking_code
+        - created_at
+        - decided_at
+        - paid_at
+    RefundPage:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Refund'
+      required:
+        - count
+        - page
+        - page_size
+        - results
+    ParticipantRole:
+      type: string
+      enum:
+        - client
+        - consultant
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sequence:
+          type: integer
+          minimum: 1
+          description: شماره افزایشی پیام در همان گفت‌وگو.
+        client_message_id:
+          type: string
+          format: uuid
+        sender:
+          $ref: '#/components/schemas/ParticipantRole'
+        body:
+          type: string
+          maxLength: 4000
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/File'
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - sequence
+        - client_message_id
+        - sender
+        - body
+        - files
+        - created_at
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        consultation_id:
+          type: string
+          format: uuid
+        subject:
+          type: string
+        client_name:
+          type: string
+        is_open:
+          type: boolean
+        unread_count:
+          type: integer
+          minimum: 0
+        awaiting_reply_from:
+          oneOf:
+            - $ref: '#/components/schemas/ParticipantRole'
+            - type: 'null'
+        client_read_sequence:
+          type: integer
+          minimum: 0
+        consultant_read_sequence:
+          type: integer
+          minimum: 0
+        last_message_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+      required:
+        - id
+        - consultation_id
+        - subject
+        - client_name
+        - is_open
+        - unread_count
+        - awaiting_reply_from
+        - client_read_sequence
+        - consultant_read_sequence
+        - last_message_at
+    ConversationPage:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conversation'
+      required:
+        - count
+        - page
+        - page_size
+        - results
+    MessageList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+          description: به ترتیب sequence صعودی.
+        has_more:
+          type: boolean
+      required:
+        - results
+        - has_more
+    ChatClientEvent:
+      description: رویدادهای ارسالی مرورگر در WebSocket.
+      oneOf:
+        - type: object
+          properties:
+            type:
+              type: string
+              const: message.send
+            data:
+              type: object
+              properties:
+                client_message_id:
+                  type: string
+                  format: uuid
+                body:
+                  type: string
+                  maxLength: 4000
+                file_ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                  maxItems: 5
+              required:
+                - client_message_id
+                - body
+          required:
+            - type
+            - data
+        - type: object
+          properties:
+            type:
+              type: string
+              const: message.read
+            data:
+              type: object
+              properties:
+                up_to_sequence:
+                  type: integer
+                  minimum: 1
+              required:
+                - up_to_sequence
+          required:
+            - type
+            - data
+        - type: object
+          properties:
+            type:
+              type: string
+              const: typing
+            data:
+              type: object
+              properties:
+                is_typing:
+                  type: boolean
+              required:
+                - is_typing
+          required:
+            - type
+            - data
+    ChatServerEvent:
+      description: رویدادهای ارسالی سرور در WebSocket.
+      oneOf:
+        - type: object
+          properties:
+            type:
+              type: string
+              const: message.new
+            data:
+              $ref: '#/components/schemas/Message'
+          required:
+            - type
+            - data
+        - type: object
+          properties:
+            type:
+              type: string
+              const: message.read
+            data:
+              type: object
+              properties:
+                reader:
+                  $ref: '#/components/schemas/ParticipantRole'
+                up_to_sequence:
+                  type: integer
+              required:
+                - reader
+                - up_to_sequence
+          required:
+            - type
+            - data
+        - type: object
+          properties:
+            type:
+              type: string
+              const: typing
+            data:
+              type: object
+              properties:
+                sender:
+                  $ref: '#/components/schemas/ParticipantRole'
+                is_typing:
+                  type: boolean
+              required:
+                - sender
+                - is_typing
+          required:
+            - type
+            - data
+        - type: object
+          properties:
+            type:
+              type: string
+              const: presence
+            data:
+              type: object
+              properties:
+                participant:
+                  $ref: '#/components/schemas/ParticipantRole'
+                is_online:
+                  type: boolean
+              required:
+                - participant
+                - is_online
+          required:
+            - type
+            - data
+        - type: object
+          properties:
+            type:
+              type: string
+              const: conversation.closed
+            data:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  enum:
+                    - completed
+                    - cancelled
+              required:
+                - reason
+          required:
+            - type
+            - data
+        - type: object
+          properties:
+            type:
+              type: string
+              const: error
+            data:
+              type: object
+              properties:
+                code:
+                  type: string
+                message:
+                  type: string
+                client_message_id:
+                  type:
+                    - string
+                    - 'null'
+                  format: uuid
+              required:
+                - code
+                - message
+                - client_message_id
+          required:
+            - type
+            - data
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+            - consultation
+            - appointment
+            - payment
+            - refund
+            - message
+        title:
+          type: string
+        body:
+          type: string
+        consultation_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        is_read:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - kind
+        - title
+        - body
+        - consultation_id
+        - is_read
+        - created_at
+    NotificationPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+        unread_count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+      required:
+        - count
+        - page
+        - page_size
+        - unread_count
+        - results
+    AdminUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        full_name:
+          type: string
+        email:
+          type: string
+          format: email
+        mobile:
+          type: string
+        is_active:
+          type: boolean
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+        date_joined:
+          type: string
+          format: date-time
+      required:
+        - id
+        - full_name
+        - email
+        - mobile
+        - is_active
+        - roles
+        - date_joined
+    AdminUserPage:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUser'
+      required:
+        - count
+        - page
+        - page_size
+        - results
+    AdminUpdateUserRequest:
+      type: object
+      properties:
+        is_active:
+          type: boolean
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+          uniqueItems: true
+      required: []
+      minProperties: 1
+    AdminConsultationSummary:
+      allOf:
+        - $ref: '#/components/schemas/ConsultationSummary'
+        - type: object
+          properties:
+            client:
+              $ref: '#/components/schemas/AdminUser'
+          required:
+            - client
+    AdminConsultationSummaryPage:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminConsultationSummary'
+      required:
+        - count
+        - page
+        - page_size
+        - results
+    AdminConsultation:
+      allOf:
+        - $ref: '#/components/schemas/Consultation'
+        - type: object
+          properties:
+            client:
+              $ref: '#/components/schemas/AdminUser'
+          required:
+            - client
+    SetPriceRequest:
+      type: object
+      properties:
+        amount_rial:
+          $ref: '#/components/schemas/AmountRial'
+      required:
+        - amount_rial
+    AdminAppointment:
+      allOf:
+        - $ref: '#/components/schemas/Appointment'
+        - type: object
+          properties:
+            client_name:
+              type: string
+            client_mobile:
+              type: string
+            subject:
+              type: string
+          required:
+            - client_name
+            - client_mobile
+            - subject
+    AdminAppointmentPage:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminAppointment'
+      required:
+        - count
+        - page
+        - page_size
+        - results
+    RescheduleRequest:
+      type: object
+      properties:
+        starts_at:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+        - starts_at
+        - reason
+    ScheduleSettings:
+      type: object
+      properties:
+        method:
+          $ref: '#/components/schemas/ScheduledMethodId'
+          readOnly: true
+        duration_minutes:
+          type: integer
+          minimum: 5
+          maximum: 480
+          default: 30
+        gap_minutes:
+          type: integer
+          minimum: 0
+          maximum: 240
+          default: 0
+        min_notice_minutes:
+          type: integer
+          minimum: 0
+          maximum: 43200
+          description: حداقل فاصله تا شروع نوبت هنگام رزرو.
+        max_advance_days:
+          type: integer
+          minimum: 1
+          maximum: 365
+        hold_minutes:
+          type: integer
+          minimum: 5
+          maximum: 1440
+          default: 30
+        cancellation_notice_minutes:
+          type: integer
+          minimum: 0
+          maximum: 43200
+          default: 1440
+        default_location:
+          oneOf:
+            - $ref: '#/components/schemas/Location'
+            - type: 'null'
+          description: فقط برای in_person.
+      required:
+        - method
+        - duration_minutes
+        - gap_minutes
+        - min_notice_minutes
+        - max_advance_days
+        - hold_minutes
+        - cancellation_notice_minutes
+        - default_location
+    WeeklyWindow:
+      type: object
+      properties:
+        weekday:
+          type: string
+          enum:
+            - saturday
+            - sunday
+            - monday
+            - tuesday
+            - wednesday
+            - thursday
+            - friday
+        start_time:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          examples:
+            - 09:00
+        end_time:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          examples:
+            - 09:00
+      required:
+        - weekday
+        - start_time
+        - end_time
+    DateWindowInput:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        start_time:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          examples:
+            - 09:00
+        end_time:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          examples:
+            - 09:00
+      required:
+        - date
+        - start_time
+        - end_time
+    DateWindow:
+      allOf:
+        - $ref: '#/components/schemas/DateWindowInput'
+        - type: object
+          properties:
+            id:
+              type: integer
+          required:
+            - id
+    BlockedPeriodInput:
+      type: object
+      properties:
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        note:
+          type: string
+          maxLength: 200
+      required:
+        - starts_at
+        - ends_at
+    BlockedPeriod:
+      allOf:
+        - $ref: '#/components/schemas/BlockedPeriodInput'
+        - type: object
+          properties:
+            id:
+              type: integer
+          required:
+            - id
+    AdminReceipt:
+      allOf:
+        - $ref: '#/components/schemas/Receipt'
+        - type: object
+          properties:
+            payment:
+              $ref: '#/components/schemas/Payment'
+            client_name:
+              type: string
+          required:
+            - payment
+            - client_name
+    AdminReceiptPage:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminReceipt'
+      required:
+        - count
+        - page
+        - page_size
+        - results
+    ApproveReceiptRequest:
+      type: object
+      properties:
+        bank_reference:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: شماره پیگیری واریز که مدیر در حساب بانکی دیده است.
+        deposit_verified:
+          type: boolean
+          const: true
+          description: تأیید صریح بررسی واریز واقعی.
+      required:
+        - bank_reference
+        - deposit_verified
+    PaymentSettings:
+      type: object
+      properties:
+        gateway_enabled:
+          type: boolean
+        gateway_configured:
+          type: boolean
+          readOnly: true
+        bank_transfer_enabled:
+          type: boolean
+        bank_transfer:
+          oneOf:
+            - $ref: '#/components/schemas/BankTransferDetails'
+            - type: 'null'
+      required:
+        - gateway_enabled
+        - gateway_configured
+        - bank_transfer_enabled
+        - bank_transfer
+    AdminRefund:
+      allOf:
+        - $ref: '#/components/schemas/Refund'
+        - type: object
+          properties:
+            client_name:
+              type: string
+            refundable_amount_rial:
+              type: integer
+              minimum: 0
+            destination:
+              oneOf:
+                - $ref: '#/components/schemas/RefundDestination'
+                - type: 'null'
+          required:
+            - client_name
+            - refundable_amount_rial
+            - destination
+    AdminRefundPage:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminRefund'
+      required:
+        - count
+        - page
+        - page_size
+        - results
+    ApproveRefundRequest:
+      type: object
+      properties:
+        amount_rial:
+          $ref: '#/components/schemas/AmountRial'
+        note:
+          type: string
+          maxLength: 1000
+      required:
+        - amount_rial
+    MarkRefundPaidRequest:
+      type: object
+      properties:
+        tracking_code:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+        - tracking_code
+    UpdateMethodRequest:
+      type: object
+      properties:
+        is_enabled:
+          type: boolean
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+        steps:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+          maxItems: 8
+      required: []
+      minProperties: 1
+    ServiceInput:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+        position:
+          type: integer
+          minimum: 0
+      required:
+        - title
+        - description
+        - position
+    AdminService:
+      allOf:
+        - $ref: '#/components/schemas/ServiceInput'
+        - type: object
+          properties:
+            id:
+              type: integer
+          required:
+            - id
+    FaqInput:
+      type: object
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 300
+        answer:
+          type: string
+          minLength: 1
+          maxLength: 3000
+        position:
+          type: integer
+          minimum: 0
+      required:
+        - question
+        - answer
+        - position
+    AdminFaq:
+      allOf:
+        - $ref: '#/components/schemas/FaqInput'
+        - type: object
+          properties:
+            id:
+              type: integer
+          required:
+            - id
+    ArticleInput:
+      type: object
+      properties:
+        slug:
+          type: string
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          maxLength: 100
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 500
+        body_html:
+          type: string
+          minLength: 1
+          maxLength: 100000
+        legal_source:
+          oneOf:
+            - $ref: '#/components/schemas/LegalSource'
+            - type: 'null'
+        is_published:
+          type: boolean
+          description: انتشار بدون legal_source پذیرفته نمی‌شود.
+      required:
+        - slug
+        - title
+        - summary
+        - body_html
+        - legal_source
+        - is_published
+    AdminArticle:
+      allOf:
+        - $ref: '#/components/schemas/ArticleInput'
+        - type: object
+          properties:
+            id:
+              type: integer
+            updated_at:
+              type: string
+              format: date-time
+          required:
+            - id
+            - updated_at
+    AdminArticlePage:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminArticle'
+      required:
+        - count
+        - page
+        - page_size
+        - results
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        actor_name:
+          type: string
+        action:
+          type: string
+          examples:
+            - receipt.approved
+        target_type:
+          type: string
+        target_id:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - actor_name
+        - action
+        - target_type
+        - target_id
+        - details
+        - created_at
+    AuditLogPage:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
+      required:
+        - count
+        - page
+        - page_size
+        - results
