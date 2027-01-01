@@ -18,15 +18,6 @@ function subscribe(onChange: () => void) {
 
 /** The navigation section under the activation line, if there is one. */
 function getVisibleSection(): string | null {
-  const { scrollHeight } = document.documentElement;
-  // The last section may be too short to ever reach the activation line.
-  if (
-    window.scrollY > 0 &&
-    window.scrollY + window.innerHeight >= scrollHeight - 2
-  ) {
-    return navigation[navigation.length - 1].sectionId;
-  }
-
   const visible = navigation.find(({ sectionId }) => {
     const rect = document.getElementById(sectionId)?.getBoundingClientRect();
     return (

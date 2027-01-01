@@ -1,9 +1,13 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
 import { TextField } from "@/components/ui/text-field";
+import { login } from "@/lib/api/auth";
+import { setSession } from "@/lib/session";
 import { isEmail, isIranianMobile } from "@/lib/validation";
-import { useValidatedForm, type FieldErrors } from "./use-validated-form";
+import { FormFeedback } from "./form-feedback";
+import { useForm, type FieldErrors } from "./use-form";
+import { useRedirectAfterLogin } from "./use-redirect";
 
 function validate(form: FormData): FieldErrors {
   const identifier = String(form.get("identifier") ?? "");
@@ -21,11 +25,19 @@ function validate(form: FormData): FieldErrors {
   return errors;
 }
 
+async function submit(form: FormData) {
+  const user = await login({
+    identifier: String(form.get("identifier")),
+    password: String(form.get("password")),
+  });
+  setSession({ status: "signed_in", user });
+}
+
 export function LoginForm() {
-  const { formRef, errors, message, handleSubmit } = useValidatedForm(
+  useRedirectAfterLogin();
+  const { formRef, errors, handleSubmit, ...feedback } = useForm(
     validate,
-    // TODO: call the login endpoint once the API contract is agreed.
-    () => "ورود به حساب کاربری هنوز فعال نشده است.",
+    submit,
   );
 
   return (
@@ -56,10 +68,13 @@ export function LoginForm() {
         required
         error={errors.password}
       />
-      <Button type="submit">ورود</Button>
-      <p role="status" className="font-medium text-navy-900 empty:hidden">
-        {message}
-      </p>
+      <Link
+        href="/forgot-password"
+        className="justify-self-start font-semibold text-navy-700 underline underline-offset-4 hover:text-navy-900"
+      >
+        رمز عبور را فراموش کرده‌اید؟
+      </Link>
+      <FormFeedback {...feedback}>ورود</FormFeedback>
     </form>
   );
 }

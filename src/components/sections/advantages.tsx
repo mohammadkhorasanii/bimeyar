@@ -20,9 +20,9 @@ export function Advantages() {
   return (
     <ul className="grid gap-8 md:grid-cols-3">
       {advantages.map((item) => (
-        <li key={item.title} className="border-r-2 border-navy-600 pr-5">
-          <h3 className="text-lg font-bold text-navy-950">{item.title}</h3>
-          <p className="mt-1 text-muted">{item.description}</p>
+        <li key={item.title} className="border-r-2 border-navy-200 pr-5">
+          <h3 className="text-lg font-bold text-white">{item.title}</h3>
+          <p className="mt-1 text-navy-200">{item.description}</p>
         </li>
       ))}
     </ul>

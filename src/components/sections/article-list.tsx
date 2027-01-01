@@ -1,10 +1,23 @@
+import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LiveContent } from "@/components/ui/live-content";
+import type { components } from "@/lib/api/schema";
 import { getArticles } from "@/lib/content";
-import { formatJalaliDate } from "@/lib/format";
+import { ArticleFacts } from "./article-facts";
 
-export async function ArticleList({ limit }: { limit?: number }) {
-  const articles = (await getArticles()).slice(0, limit);
+export function ArticleList({ limit }: { limit?: number }) {
+  return (
+    <LiveContent load={() => getArticles(limit)}>
+      {({ results }) => <Articles articles={results} />}
+    </LiveContent>
+  );
+}
 
+function Articles({
+  articles,
+}: {
+  articles: components["schemas"]["ArticleSummary"][];
+}) {
   if (articles.length === 0) {
     return (
       <EmptyState
@@ -21,36 +34,16 @@ export async function ArticleList({ limit }: { limit?: number }) {
           key={article.slug}
           className="flex flex-col rounded-lg border border-line bg-white p-6"
         >
-          <h3 className="text-lg font-bold text-navy-950">{article.title}</h3>
+          <h3 className="text-lg font-bold text-navy-950">
+            <Link
+              href={`/articles/${article.slug}`}
+              className="hover:underline"
+            >
+              {article.title}
+            </Link>
+          </h3>
           <p className="mt-2 grow text-muted">{article.summary}</p>
-          <dl className="mt-5 space-y-1 border-t border-line pt-4 text-sm">
-            {article.legalSource && (
-              <div className="flex gap-2">
-                <dt className="shrink-0 text-muted">منبع قانونی:</dt>
-                <dd>
-                  {article.legalSource.url ? (
-                    <a
-                      href={article.legalSource.url}
-                      rel="noopener noreferrer"
-                      className="text-navy-700 underline"
-                    >
-                      {article.legalSource.title}
-                    </a>
-                  ) : (
-                    article.legalSource.title
-                  )}
-                </dd>
-              </div>
-            )}
-            <div className="flex gap-2">
-              <dt className="shrink-0 text-muted">آخرین به‌روزرسانی:</dt>
-              <dd>
-                <time dateTime={article.updatedAt}>
-                  {formatJalaliDate(article.updatedAt)}
-                </time>
-              </dd>
-            </div>
-          </dl>
+          <ArticleFacts article={article} />
         </li>
       ))}
     </ul>

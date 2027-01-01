@@ -6,21 +6,26 @@ export const siteConfig = {
     "مشاوره تخصصی در امور بیمه‌ای تأمین اجتماعی به سه روش آنلاین، تلفنی و حضوری.",
 };
 
-/** Main call to action, shown in the header, mobile menu and hero. */
-export const consultationCta = {
-  href: "/#methods",
-  label: "دریافت مشاوره",
-};
-
 /**
- * The header scrolls to `sectionId` on the homepage; the footer links to the
- * full page at `page`.
+ * The header and footer scroll to `sectionId` on the homepage. On other pages
+ * the item whose `page` is open is marked as current.
  */
 export const navigation = [
   { sectionId: "home", page: "/", label: "صفحه اصلی" },
   { sectionId: "services", page: "/services", label: "خدمات مشاوره" },
   { sectionId: "about", page: "/about", label: "درباره مشاور" },
   { sectionId: "articles", page: "/articles", label: "مقررات و بخشنامه های بیمه ای" },
-  { sectionId: "faq", page: "/faq", label: "پرسش‌های متداول" },
-  { sectionId: "contact", page: "/contact", label: "تماس با ما" },
+];
+
+export type MessengerId = "bale" | "eitaa" | "rubika";
+
+/** Icons without a `url` are shown but not linked. */
+export const messengers: {
+  id: MessengerId;
+  label: string;
+  url: string | null;
+}[] = [
+  { id: "bale", label: "بله", url: null },
+  { id: "eitaa", label: "ایتا", url: null },
+  { id: "rubika", label: "روبیکا", url: null },
 ];

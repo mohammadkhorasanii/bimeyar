@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { ButtonLink } from "@/components/ui/button-link";
 import { Container } from "@/components/ui/container";
-import { consultationCta, siteConfig } from "@/lib/site-config";
+import { siteConfig } from "@/lib/site-config";
+import { AccountLink } from "./account-link";
 import { DesktopNav } from "./desktop-nav";
-import { MobileNav } from "./mobile-nav";
 
 export function SiteHeader() {
   return (
@@ -12,22 +11,9 @@ export function SiteHeader() {
         <Link href="/" className="text-lg font-bold text-navy-950">
           {siteConfig.brandName}
         </Link>
+        {/* Hidden on small screens, where the footer has the same links. */}
         <DesktopNav />
-        <div className="flex items-center gap-2 sm:gap-3">
-          <Link
-            href="/login"
-            className="flex min-h-11 items-center px-1 text-sm font-semibold whitespace-nowrap text-navy-900 hover:text-navy-700 sm:px-2 sm:text-base"
-          >
-            ورود/ثبت‌نام
-          </Link>
-          {/* Too wide for phones, where the menu contains it instead. */}
-          <div className="hidden sm:block">
-            <ButtonLink href={consultationCta.href}>
-              {consultationCta.label}
-            </ButtonLink>
-          </div>
-          <MobileNav />
-        </div>
+        <AccountLink />
       </Container>
     </header>
   );

@@ -1,15 +1,27 @@
 import type { ReactNode } from "react";
-import { getContactInfo } from "@/lib/content";
+import { LiveContent } from "@/components/ui/live-content";
+import type { components } from "@/lib/api/schema";
+import { getSite } from "@/lib/content";
 
 const pending = "به‌زودی اعلام می‌شود";
 
-export async function ContactDetails({
-  tone = "light",
-}: {
-  tone?: "light" | "dark";
-}) {
-  const { phone, email, address, hours } = await getContactInfo();
+type Tone = "light" | "dark";
 
+export function ContactDetails({ tone = "light" }: { tone?: Tone }) {
+  return (
+    <LiveContent load={getSite}>
+      {({ contact }) => <Details contact={contact} tone={tone} />}
+    </LiveContent>
+  );
+}
+
+function Details({
+  contact: { phone, email, address, hours },
+  tone,
+}: {
+  contact: components["schemas"]["ContactInfo"];
+  tone: Tone;
+}) {
   const rows: { label: string; value: ReactNode }[] = [
     {
       label: "تلفن",
