@@ -18,6 +18,8 @@ DEBUG = False
 DATA_ENCRYPTION_KEYS = env.list("DATA_ENCRYPTION_KEYS", default=[])
 
 INSTALLED_APPS = [
+    # Comes first: its runserver also serves WebSockets.
+    "daphne",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -34,6 +36,7 @@ INSTALLED_APPS = [
     "apps.consultations",
     "apps.scheduling",
     "apps.payments",
+    "apps.chat",
 ]
 
 MIDDLEWARE = [
@@ -123,6 +126,9 @@ MAX_FILE_BYTES = 10 * 1024 * 1024
 # How long an uploaded file may stay without being used.
 UNUSED_FILE_HOURS = 24
 
+# Carries chat events between connections. Enough for one process only.
+CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
+
 REST_FRAMEWORK = {
     # Endpoints are private unless a view explicitly opts out.
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -144,6 +150,7 @@ REST_FRAMEWORK = {
         "slot_selection": "20/hour",
         "receipt_submit": "10/hour",
         "refund_request": "10/hour",
+        "chat_event": "120/min",
     },
     # Trust no X-Forwarded-For header unless a proxy is configured.
     "NUM_PROXIES": 0,

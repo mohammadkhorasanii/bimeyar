@@ -116,8 +116,10 @@ class ConsultationSummarySerializer(serializers.ModelSerializer):
 class ConsultationSerializer(ConsultationSummarySerializer):
     files = FileSerializer(many=True, read_only=True)
     payment = PaymentSerializer(read_only=True, allow_null=True)
-    # Null until chat exists (phase B7).
-    conversation_id = serializers.UUIDField(read_only=True, default=None)
+    # Only a paid online consultation has one.
+    conversation_id = serializers.UUIDField(
+        source="conversation.pk", read_only=True, default=None
+    )
     rejection_reason = serializers.SerializerMethodField()
     cancellation_reason = serializers.SerializerMethodField()
     allowed_actions = serializers.SerializerMethodField()

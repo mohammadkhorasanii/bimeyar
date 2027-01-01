@@ -6,6 +6,7 @@ from django.db import transaction
 from django.db.models import Q
 
 from apps.accounts.services import matches_user
+from apps.chat import services as chat
 from apps.core import audit
 from apps.core.exceptions import Conflict
 from apps.files.services import attach_to_consultation
@@ -151,6 +152,7 @@ def cancel_by_client(consultation, *, reason=""):
     transitions.change_status(
         consultation, Status.CANCELLED, consultation.client, reason
     )
+    chat.announce_end(consultation)
     notices.cancelled_by_client(consultation)
     return consultation
 
@@ -163,17 +165,18 @@ def cancel_by_staff(consultation, *, actor, reason):
     ledger.close_open_payment(consultation, Payment.Status.CANCELLED)
     booking.cancel(consultation, actor)
     has_refund = refunds.start_after_cancellation(consultation, reason=reason)
+    chat.announce_end(consultation)
     notices.cancelled_by_staff(consultation, has_refund=has_refund)
     return consultation
 
 
 @transaction.atomic
 def complete(consultation, *, actor):
-    # TODO: close the conversation of an online consultation (phase B7).
     consultation = _decide(
         consultation, [Status.ACTIVE], Status.COMPLETED, actor, "completed"
     )
     booking.complete(consultation, actor)
+    chat.announce_end(consultation)
     return consultation
 
 
